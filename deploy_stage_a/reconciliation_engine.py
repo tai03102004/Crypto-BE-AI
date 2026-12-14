@@ -56,6 +56,12 @@ class ReconciliationEngine:
         self.alert_fn = alert_fn
         self.last_report: Optional[ReconciliationReport] = None
 
+    @staticmethod
+    def _is_exchange_trade(trade: Dict[str, Any]) -> bool:
+        """False only for trades known to have no exchange position: AI-VETO shadow trades and
+        trades already emergency-closed. Anything else is assumed to be on the exchange."""
+        return trade.get("ai_decision") != "VETO" and not trade.get("emergency_closed")
+
     def reconcile(self) -> ReconciliationReport:
         # Hold the state-file lock for the whole read -> exchange -> write cycle so the
         # dashboard / manual orders cannot modify state mid-reconciliation.
@@ -119,7 +125,7 @@ class ReconciliationEngine:
         active_stops: Dict[str, List[Dict[str, Any]]] = {}
         for ord_info in open_orders:
             sym = ord_info.get("symbol")
-            o_type = ord_info.get("type")
+            o_type = str(ord_info.get("type") or "")
             if "STOP" in o_type:
                 active_stops.setdefault(sym, []).append(ord_info)
 
@@ -130,6 +136,10 @@ class ReconciliationEngine:
         # Scenario A & B: Local trade exists
         keys_to_remove = []
         for trade_key, trade in list(local_trades.items()):
+            if not self._is_exchange_trade(trade):
+                # Shadow-only (AI VETO) trades never had an exchange position; they are closed by
+                # the runner's own exit logic and must not be retired as "offline exits".
+                continue
             symbol = trade.get("asset")
             side = trade.get("side")
             local_qty = float(trade.get("size", 0.0))
@@ -228,7 +238,9 @@ class ReconciliationEngine:
             if ex_amount <= 1e-6:
                 continue
 
-            already_tracked = any(t.get("asset") == ex_sym for t in synced_trades.values())
+            already_tracked = any(
+                t.get("asset") == ex_sym and self._is_exchange_trade(t) for t in synced_trades.values()
+            )
             if not already_tracked:
                 ex_side = ex_pos.get("side", "LONG")
                 issue_text = f"Orphan Position Detected: {ex_sym} has {ex_side} {ex_amount} on Exchange but not in local state."

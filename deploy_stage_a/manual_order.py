@@ -269,6 +269,16 @@ def _execute_entry(symbol: str, qty: float, timeframe: str, side: str) -> bool:
         print(f"❌ Entry blocked: {ks_reason}")
         return False
 
+    # ONE_WAY: one net position per symbol. A second entry would be refused its stop or,
+    # in the opposite direction, silently net out the existing position.
+    held = executor._position_amount(symbol)
+    if held is None:
+        print(f"❌ Entry blocked: cannot read the current {symbol} position on the exchange")
+        return False
+    if abs(held) > 0:
+        print(f"❌ Entry blocked: {symbol} already has an open position ({held}); close it first")
+        return False
+
     price = get_current_price(symbol)
     if price <= 0:
         print(f"❌ Failed to fetch current price for {symbol}")

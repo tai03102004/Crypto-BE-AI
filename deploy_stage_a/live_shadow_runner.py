@@ -136,14 +136,16 @@ class LiveShadowRunner:
         self.trading_permitted = False
         self.run_startup_reconciliation()
 
-    def run_startup_reconciliation(self):
-        """Runs startup reconciliation before enabling new trading."""
-        print("\n🔍 [STARTUP RECONCILIATION] Reconciling local state against Exchange truth...")
+    def run_startup_reconciliation(self, context: str = "STARTUP"):
+        """Reconciles local state against the exchange; locks trading on failure.
+        context: STARTUP (before trading) or PERIODIC (while running)."""
+        print(f"\n🔍 [{context} RECONCILIATION] Reconciling local state against Exchange truth...")
         report = self.reconciliation_engine.reconcile()
         self.trading_permitted = report.trading_permitted
         if not self.trading_permitted:
-            print("🛑 [TRADING LOCKED] Startup reconciliation failed or triggered Circuit Breaker!")
-            self.log_incident("STARTUP_RECONCILIATION_FAILED", "Circuit breaker triggered on startup reconciliation", affects_validity=True)
+            print(f"🛑 [TRADING LOCKED] {context.title()} reconciliation failed or triggered Circuit Breaker!")
+            self.log_incident(f"{context}_RECONCILIATION_FAILED",
+                              f"Circuit breaker triggered on {context.lower()} reconciliation", affects_validity=True)
         else:
             self._load_state()
             print(f"✅ [TRADING UNLOCKED] Startup reconciliation succeeded. Active trades synchronized ({len(self.active_trades)} active).")
@@ -194,6 +196,54 @@ class LiveShadowRunner:
         }
         with state_lock(self.state_file):
             atomic_write_json(self.state_file, state)
+
+    def _close_position_on_exchange(
+        self, symbol: str, trade: Dict[str, Any], side: str, size: float, reason: str
+    ) -> "tuple[bool, Dict[str, Any]]":
+        """
+        Market-closes this trade's position and confirms it against the exchange position.
+        The protective stop is cancelled only after the close is confirmed. If the position
+        is already flat (stop filled on the exchange) nothing is sent.
+        Returns (closed, order_result).
+        """
+        def held() -> Optional[float]:
+            amt = self.executor._position_amount(symbol)
+            if amt is None:
+                return None
+            return amt if side == "LONG" else -amt
+
+        before = held()
+        if before is None:
+            self.log_incident("EXIT_POSITION_UNREADABLE",
+                              f"{symbol}: cannot read exchange position; exit ({reason}) retried next cycle")
+            return False, {"status": "POSITION_UNREADABLE"}
+
+        res: Dict[str, Any] = {"status": "ALREADY_FLAT"}
+        if before > 0:
+            qty = min(float(size), before)
+            res = self.executor.close_position_market(symbol, side, qty)
+            after = held()
+            step = self.executor.symbol_filters.get(symbol, {}).get("step_size", 0.0)
+            if after is None or after > before - qty + step / 2:
+                failures = int(trade.get("exit_close_failures", 0)) + 1
+                trade["exit_close_failures"] = failures
+                if failures > 1 and failures % 30:
+                    return False, res  # already reported; avoid alert spam while retrying
+                self.log_incident(
+                    "EXIT_CLOSE_FAILED",
+                    f"{symbol} {side}: market close for {reason} not confirmed (held {before} -> {after}, attempt {failures}). "
+                    f"Stop kept, exit retried next cycle. Result: {res}",
+                    affects_validity=True,
+                )
+                self.send_telegram_alert(
+                    f"🚨 <b>[EXIT FAILED]</b> {symbol} {side}: market close not confirmed. "
+                    f"Stop-loss kept on exchange; retrying next cycle.\n<code>{res}</code>"
+                )
+                return False, res
+
+        if trade.get("sl_order_id"):
+            self.executor.cancel_order(symbol, trade["sl_order_id"])
+        return True, res
 
     def _move_stop_to_breakeven(self, symbol: str, trade: Dict[str, Any], side: str, new_stop: float) -> bool:
         """
@@ -447,17 +497,15 @@ class LiveShadowRunner:
                     "opportunity_cost": pnl if (trade["ai_decision"] == "VETO" and pnl > 0) else 0.0
                 }
 
-                # Cancel open native stop loss order on exchange first
-                sl_ord_id = trade.get("sl_order_id")
-                if sl_ord_id:
-                    self.executor.cancel_order(symbol, sl_ord_id)
-
                 if trade.get("ai_decision") == "PASS" and not trade.get("emergency_closed"):
-                    if side == "LONG":
-                        exec_res = self.executor.place_market_sell(symbol, size)
-                    else:
-                        exec_res = self.executor.close_market_short(symbol, size)
+                    # Close first and confirm on the exchange; only then drop the stop.
+                    # On failure the trade and its stop stay in place and the exit is retried.
+                    closed, exec_res = self._close_position_on_exchange(symbol, trade, side, size, exit_reason)
+                    if not closed:
+                        continue
                     outcome_record["sell_order_res"] = exec_res
+                elif trade.get("sl_order_id"):
+                    self.executor.cancel_order(symbol, trade["sl_order_id"])
 
                 # Notify Dual Paper Portfolio
                 self.paper_portfolio.on_position_exit(symbol, latest_time, exit_price, exit_reason)
@@ -616,6 +664,23 @@ class LiveShadowRunner:
                     sl_order_id = None
                     actual_qty = qty
                     if eval_res["ai_decision"] == "PASS":
+                        # ONE_WAY accounts hold one net position per symbol with one closePosition
+                        # stop: a second timeframe entry would be refused a stop (-4130) or, in the
+                        # opposite direction, net out the existing position. One live trade per symbol.
+                        busy = [k for k, t in self.active_trades.items()
+                                if t.get("asset") == symbol and t.get("ai_decision") != "VETO"
+                                and not t.get("emergency_closed")]
+                        if busy:
+                            print(f"⏭️ [ENTRY SKIPPED] {symbol} {iv}: symbol already has a live trade ({', '.join(busy)})")
+                            self.log_incident("ENTRY_SKIPPED_SYMBOL_BUSY",
+                                              f"{symbol} {iv} {trigger_side}: live trade(s) {busy} already open",
+                                              signal_id=sig_key)
+                            continue
+                        block = self.executor.sizing_block_reason()
+                        if block:
+                            print(f"❌ [ENTRY SKIPPED] {symbol} {iv}: {block}")
+                            self.log_incident("ENTRY_SKIPPED_SIZING", f"{symbol} {iv}: {block}", signal_id=sig_key)
+                            continue
                         atomic_res = self.executor.atomic_market_entry_with_stop(
                             symbol=symbol,
                             side=trigger_side,
@@ -712,6 +777,10 @@ def run_live_daemon(poll_interval_seconds: int = 60):
     # so an exchange outage does not trigger a circuit-breaker alert every minute.
     recon_retry_delay = poll_interval_seconds
     next_recon_retry = 0.0
+    # Periodic reconciliation while trading is unlocked, so a position that lost its stop or
+    # an unknown position on the account is found within minutes instead of at next restart.
+    periodic_recon_s = int(os.environ.get("PERIODIC_RECONCILE_SECONDS", "900"))
+    next_periodic_recon = time.time() + periodic_recon_s
 
     while True:
         try:
@@ -724,6 +793,12 @@ def run_live_daemon(poll_interval_seconds: int = 60):
                 else:
                     next_recon_retry = time.time() + recon_retry_delay
                     recon_retry_delay = min(recon_retry_delay * 2, 1800)
+
+            if runner.trading_permitted and periodic_recon_s > 0 and time.time() >= next_periodic_recon:
+                next_periodic_recon = time.time() + periodic_recon_s
+                runner.run_startup_reconciliation(context="PERIODIC")
+                if not runner.trading_permitted:
+                    next_recon_retry = time.time() + recon_retry_delay
 
             runner.update_data()
 

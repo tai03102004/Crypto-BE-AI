@@ -235,6 +235,8 @@ class BinanceExecutor:
           Quantity = risk_budget / price_risk_distance
         """
         balance = self.get_usdt_balance()
+        # Execution sizing facts for callers (shadow records keep the legacy fallback below).
+        self.last_sizing = {"balance_ok": balance > 0, "balance": balance}
         if balance <= 0:
             balance = 100.0
 
@@ -253,7 +255,27 @@ class BinanceExecutor:
             min_required = filt["min_notional"] / current_price * 1.05
             qty = self.format_quantity(symbol, max(min_required, filt["min_qty"]))
 
+        self.last_sizing.update({
+            "risk_budget": risk_budget,
+            "actual_risk": qty * price_risk_distance,
+        })
         return qty, price_risk_distance, qty * current_price
+
+    def sizing_block_reason(self, max_risk_overshoot: float = 1.5) -> Optional[str]:
+        """
+        Why the last calculate_position_size() result must not be executed, or None.
+          * balance could not be read (the size was based on a $100 placeholder), or
+          * the exchange minimum forced a size whose risk exceeds the budget by > overshoot.
+        """
+        info = getattr(self, "last_sizing", None)
+        if not info:
+            return "SIZING_NOT_COMPUTED"
+        if self.mode != "DRY_RUN" and not info.get("balance_ok"):
+            return "BALANCE_UNAVAILABLE"
+        budget, risk = info.get("risk_budget", 0.0), info.get("actual_risk", 0.0)
+        if budget > 0 and risk > budget * max_risk_overshoot:
+            return f"MIN_ORDER_RISK_TOO_HIGH (risk ${risk:.2f} > {max_risk_overshoot}x budget ${budget:.2f})"
+        return None
 
     # -------------------------------------------------------------------------
     # Order Execution & Native Stop Loss Methods

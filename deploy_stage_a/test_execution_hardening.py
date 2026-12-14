@@ -1,0 +1,270 @@
+"""
+Execution hardening (2026-12-15):
+  1. Exits close on the exchange first, confirm against the position, then cancel the stop;
+     a failed close keeps the trade and its stop and is retried (alerts throttled).
+  2. Reconciliation ignores AI-VETO shadow trades (no exchange position) and does not let
+     them mask an orphan position.
+  3. The daemon reconciles periodically while trading is unlocked.
+  4. Real entries are skipped when sizing is unreliable (balance unreadable / min-order risk).
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+DEPLOY_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(DEPLOY_DIR))
+
+from binance_executor import BinanceExecutor  # noqa: E402
+from reconciliation_engine import ReconciliationEngine  # noqa: E402
+
+ENV = {"BINANCE_MODE": "DRY_RUN", "TELEGRAM_BOT_TOKEN": "", "PERIODIC_RECONCILE_SECONDS": "900"}
+
+
+def make_runner(d):
+    from live_shadow_runner import LiveShadowRunner
+    r = LiveShadowRunner(log_dir=Path(d), intervals=["4h"])
+    r.send_telegram_alert = mock.Mock()
+    return r
+
+
+def stop_hit_candles(r):
+    import pandas as pd
+    ts = pd.date_range("2026-01-01", periods=30, freq="4h", tz="UTC")
+    df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
+    df.loc[df.index[-1], ["low", "close"]] = [80.0, 85.0]
+    r.candle_cache["BTCUSDT_4h"] = df
+
+
+def long_trade(decision="PASS"):
+    return {"breakout_id": "B1", "asset": "BTCUSDT", "side": "LONG", "timeframe": "4h",
+            "entry_time": "2026-01-01 00:00:00", "entry_price": 100.0, "stop_loss": 97.0,
+            "initial_stop_loss": 97.0, "initial_dollar_risk": 0.03, "size": 0.01,
+            "sl_order_id": "SL1", "ai_decision": decision}
+
+
+class ExitPathTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, ENV)
+        self.env.start()
+        self.r = make_runner(self.tmp.name)
+        stop_hit_candles(self.r)
+        self.r.active_trades = {"BTCUSDT_4h": long_trade()}
+        self.calls = mock.Mock()
+        ex = self.r.executor
+        ex.close_position_market = self.calls.close
+        ex.cancel_order = self.calls.cancel
+        self.calls.close.return_value = {"status": "FILLED"}
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_close_confirmed_then_stop_cancelled(self):
+        self.r.executor._position_amount = mock.Mock(side_effect=[0.01, 0.0])
+        exited = self.r.check_active_trade_exits()
+        self.assertEqual(len(exited), 1)
+        self.assertEqual([c[0] for c in self.calls.mock_calls], ["close", "cancel"])
+        self.calls.cancel.assert_called_once_with("BTCUSDT", "SL1")
+        self.assertNotIn("BTCUSDT_4h", self.r.active_trades)
+
+    def test_failed_close_keeps_trade_and_stop_and_throttles_alerts(self):
+        self.r.executor._position_amount = mock.Mock(return_value=0.01)  # never decreases
+        self.calls.close.return_value = {"status": "FAILED", "error": "-2019 margin"}
+        for _ in range(3):
+            self.assertEqual(self.r.check_active_trade_exits(), [])
+        self.calls.cancel.assert_not_called()
+        self.assertIn("BTCUSDT_4h", self.r.active_trades)
+        self.assertEqual(self.r.active_trades["BTCUSDT_4h"]["exit_close_failures"], 3)
+        self.assertEqual(self.r.send_telegram_alert.call_count, 1)
+        incidents = (Path(self.tmp.name) / "infrastructure_incidents.jsonl").read_text()
+        self.assertEqual(incidents.count("EXIT_CLOSE_FAILED"), 1)
+
+    def test_already_flat_sends_no_close(self):
+        self.r.executor._position_amount = mock.Mock(return_value=0.0)  # exchange stop filled
+        self.assertEqual(len(self.r.check_active_trade_exits()), 1)
+        self.calls.close.assert_not_called()
+        self.calls.cancel.assert_called_once_with("BTCUSDT", "SL1")
+
+    def test_unreadable_position_retries_later(self):
+        self.r.executor._position_amount = mock.Mock(return_value=None)
+        self.assertEqual(self.r.check_active_trade_exits(), [])
+        self.calls.close.assert_not_called()
+        self.assertIn("BTCUSDT_4h", self.r.active_trades)
+
+    def test_veto_trade_exits_without_exchange_close(self):
+        self.r.active_trades = {"BTCUSDT_4h": {**long_trade("VETO"), "sl_order_id": None}}
+        self.assertEqual(len(self.r.check_active_trade_exits()), 1)
+        self.calls.close.assert_not_called()
+
+
+class ReconciliationShadowTradeTest(unittest.TestCase):
+    def _engine(self, d, trades, positions, orders=()):
+        ex = mock.Mock()
+        ex.get_exchange_positions.return_value = positions
+        ex.get_open_orders.return_value = list(orders)
+        ex.get_position_mode.return_value = "ONE_WAY"
+        ex.place_native_stop_loss.return_value = {"status": "NEW", "orderId": "NEWSL"}
+        ex.verify_order_status.return_value = True
+        state = Path(d) / "state.json"
+        state.write_text(json.dumps({"processed_signals": [], "active_trades": trades}))
+        return ReconciliationEngine(executor=ex, state_file=state), ex, state
+
+    def test_veto_shadow_trade_is_not_retired(self):
+        with tempfile.TemporaryDirectory() as d:
+            eng, ex, state = self._engine(d, {"BTCUSDT_4h": long_trade("VETO")}, {})
+            report = eng.reconcile()
+            self.assertEqual(report.status, "CLEAN_SYNCHRONIZED")
+            self.assertIn("BTCUSDT_4h", json.loads(state.read_text())["active_trades"])
+            ex.cancel_order.assert_not_called()
+
+    def test_veto_trade_does_not_mask_orphan_position(self):
+        with tempfile.TemporaryDirectory() as d:
+            pos = {"BTCUSDT": {"symbol": "BTCUSDT", "side": "LONG", "amount": 0.02, "entry_price": 100.0}}
+            eng, ex, state = self._engine(d, {"BTCUSDT_4h": long_trade("VETO")}, pos)
+            report = eng.reconcile()
+            self.assertTrue(any("Orphan" in i for i in report.issues_detected), report.issues_detected)
+            ex.place_native_stop_loss.assert_called()  # orphan gets a protective stop
+
+    def test_pass_trade_still_retired_when_flat(self):
+        with tempfile.TemporaryDirectory() as d:
+            eng, ex, state = self._engine(d, {"BTCUSDT_4h": long_trade("PASS")}, {})
+            eng.reconcile()
+            self.assertNotIn("BTCUSDT_4h", json.loads(state.read_text())["active_trades"])
+
+
+class PeriodicReconciliationTest(unittest.TestCase):
+    def test_daemon_reconciles_periodically_while_unlocked(self):
+        import live_shadow_runner as lsr
+
+        class FakeRunner:
+            symbols, intervals, candle_cache, trading_permitted = ["BTCUSDT"], ["4h"], {}, True
+
+            def __init__(self):
+                self.state_file = Path(tmp.name) / "s.json"
+                self.recon_contexts = []
+
+            def run_startup_reconciliation(self, context="STARTUP"):
+                self.recon_contexts.append(context)
+
+            def update_data(self): pass
+            def _load_state(self): pass
+            def _save_state(self): pass
+            def check_active_trade_exits(self): return []
+            def scan_for_breakouts(self): return []
+            def log_incident(self, *a, **k): pass
+
+        tmp = tempfile.TemporaryDirectory()
+        fake = FakeRunner()
+        clock = iter(range(0, 100000, 400))  # each time.time() call advances 400s
+        sleeps = {"n": 0}
+
+        def fake_sleep(_):
+            sleeps["n"] += 1
+            if sleeps["n"] >= 6:
+                raise KeyboardInterrupt
+
+        with mock.patch.dict(os.environ, {"PERIODIC_RECONCILE_SECONDS": "900"}), \
+                mock.patch.object(lsr, "LiveShadowRunner", return_value=fake), \
+                mock.patch.object(lsr.time, "time", side_effect=lambda: next(clock)), \
+                mock.patch.object(lsr.time, "sleep", side_effect=fake_sleep), \
+                mock.patch("builtins.print"):
+            lsr.run_live_daemon(poll_interval_seconds=60)
+        tmp.cleanup()
+        self.assertGreaterEqual(fake.recon_contexts.count("PERIODIC"), 1)
+
+    def test_periodic_failure_logs_periodic_incident(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            r.reconciliation_engine.reconcile = mock.Mock(
+                return_value=mock.Mock(trading_permitted=False, status="UNSAFE_TRADING_LOCKED"))
+            r.run_startup_reconciliation(context="PERIODIC")
+            self.assertFalse(r.trading_permitted)
+            self.assertIn("PERIODIC_RECONCILIATION_FAILED", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+
+
+class SizingGuardTest(unittest.TestCase):
+    def _ex(self, balance, mode="TESTNET"):
+        ex = BinanceExecutor(mode="DRY_RUN")
+        ex.mode = mode
+        ex.get_usdt_balance = mock.Mock(return_value=balance)
+        ex.symbol_filters["BTCUSDT"] = {"step_size": 0.001, "min_qty": 0.001, "min_notional": 100.0, "tick_size": 0.1}
+        return ex
+
+    def test_normal_size_allowed(self):
+        ex = self._ex(5000.0)
+        ex.calculate_position_size("BTCUSDT", 50000.0, atr=750.0)
+        self.assertIsNone(ex.sizing_block_reason())
+
+    def test_unreadable_balance_blocks_real_entries(self):
+        ex = self._ex(0.0)
+        ex.calculate_position_size("BTCUSDT", 50000.0, atr=750.0)
+        self.assertEqual(ex.sizing_block_reason(), "BALANCE_UNAVAILABLE")
+
+    def test_min_order_risk_overshoot_blocks(self):
+        ex = self._ex(50.0)  # $0.50 risk budget, exchange minimum forces ~$105 notional
+        ex.calculate_position_size("BTCUSDT", 50000.0, atr=750.0)
+        self.assertIn("MIN_ORDER_RISK_TOO_HIGH", ex.sizing_block_reason())
+
+    def test_runner_skips_blocked_pass_entry(self):
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            r.trading_permitted = True
+            ts = pd.date_range("2026-01-01", periods=80, freq="4h", tz="UTC")
+            df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
+            df.loc[df.index[-1], ["low", "close"]] = [80.0, 82.0]  # SHORT breakdown -> always PASS
+            r.candle_cache["BTCUSDT_4h"] = df
+            with mock.patch.object(r.executor, "sizing_block_reason", return_value="BALANCE_UNAVAILABLE"), \
+                    mock.patch.object(r.executor, "atomic_market_entry_with_stop") as entry:
+                r.scan_for_breakouts()
+            entry.assert_not_called()
+            self.assertEqual(r.active_trades, {})
+            self.assertIn("ENTRY_SKIPPED_SIZING", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+
+
+class OneLiveTradePerSymbolTest(unittest.TestCase):
+    def test_second_timeframe_on_same_symbol_is_not_executed(self):
+        import pandas as pd
+        from live_shadow_runner import LiveShadowRunner
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = LiveShadowRunner(log_dir=Path(d), symbols=["BTCUSDT"], intervals=["15m", "1h"])
+            r.send_telegram_alert = mock.Mock()
+            r.trading_permitted = True
+            for iv, freq in (("15m", "15min"), ("1h", "1h")):
+                ts = pd.date_range("2026-01-01", periods=80, freq=freq, tz="UTC")
+                df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
+                df.loc[df.index[-1], ["low", "close"]] = [80.0, 82.0]  # SHORT breakdown on both
+                r.candle_cache[f"BTCUSDT_{iv}"] = df
+            with mock.patch.object(r.executor, "atomic_market_entry_with_stop",
+                                   wraps=r.executor.atomic_market_entry_with_stop) as entry:
+                r.scan_for_breakouts()
+            self.assertEqual(entry.call_count, 1)
+            self.assertEqual(list(r.active_trades), ["BTCUSDT_15m"])
+            self.assertIn("ENTRY_SKIPPED_SYMBOL_BUSY", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+
+
+class ManualEntrySymbolBusyTest(unittest.TestCase):
+    def test_manual_entry_refused_when_symbol_has_position(self):
+        import manual_order
+        with tempfile.TemporaryDirectory() as d:
+            state_file = Path(d) / "live_runner_state.json"
+            with mock.patch.object(manual_order, "RUNNER_STATE_FILE", state_file), \
+                    mock.patch.object(manual_order, "get_current_price", return_value=50000.0), \
+                    mock.patch.object(manual_order, "send_telegram"), \
+                    mock.patch.object(manual_order, "load_env"), \
+                    mock.patch.dict(os.environ, {"BINANCE_MODE": "DRY_RUN", "MAX_ORDER_USDT": "500"}), \
+                    mock.patch.object(BinanceExecutor, "atomic_market_entry_with_stop") as entry:
+                with mock.patch.object(BinanceExecutor, "_position_amount", return_value=0.01):
+                    self.assertFalse(manual_order.execute_short("BTCUSDT", 0.002, timeframe="1h"))
+                with mock.patch.object(BinanceExecutor, "_position_amount", return_value=None):
+                    self.assertFalse(manual_order.execute_buy("BTCUSDT", 0.002, timeframe="1h"))
+            entry.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
