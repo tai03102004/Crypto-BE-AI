@@ -15,16 +15,20 @@ Safety guards (all must pass before any order is sent):
   * TESTNET only; the base URL must be a testnet host.
   * Uses STAGEA_FUTURES_TESTNET_API_KEY/SECRET and refuses to run if they equal
     FUTURES_TESTNET_API_KEY (the Stage 2 soak account), so Stage 2 is never touched.
+  * --use-stage2-account borrows the Stage 2 account instead, and only while no
+    Stage 2 process is running (see scripts/stage2_pause_roundtrip.sh).
   * The account must start flat with no open orders.
   * Order notional is the exchange minimum + 20%, hard-capped at --max-notional.
 
 Usage:
   python deploy_stage_a/testnet_roundtrip.py --dry-run     # in-memory simulator, no network orders
   python deploy_stage_a/testnet_roundtrip.py               # real futures testnet (dedicated account)
+  python deploy_stage_a/testnet_roundtrip.py --use-stage2-account   # Stage 2 must be stopped
 """
 
 import argparse
 import math
+import subprocess
 import sys
 import tempfile
 import time
@@ -43,7 +47,15 @@ from live_shadow_runner import LiveShadowRunner  # noqa: E402
 from state_io import atomic_write_json  # noqa: E402
 
 KEY_VAR, SECRET_VAR = "STAGEA_FUTURES_TESTNET_API_KEY", "STAGEA_FUTURES_TESTNET_API_SECRET"
-STAGE2_KEY_VAR = "FUTURES_TESTNET_API_KEY"
+STAGE2_KEY_VAR, STAGE2_SECRET_VAR = "FUTURES_TESTNET_API_KEY", "FUTURES_TESTNET_API_SECRET"
+STAGE2_PROCESS_PATTERNS = ("stage2_dev.stage2_autonomous_e2e", "stage2_dev.stage2_soak_daemon")
+
+
+def stage2_running() -> bool:
+    for pattern in STAGE2_PROCESS_PATTERNS:
+        if subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True).stdout.strip():
+            return True
+    return False
 
 
 class RoundtripError(Exception):
@@ -61,14 +73,22 @@ def load_env(path: Path = REPO / ".env") -> Dict[str, str]:
     return env
 
 
-def build_executor(dry_run: bool, env: Dict[str, str]) -> BinanceExecutor:
+def build_executor(dry_run: bool, env: Dict[str, str], use_stage2_account: bool = False,
+                   stage2_running_fn=stage2_running) -> BinanceExecutor:
     if dry_run:
         return BinanceExecutor(mode="DRY_RUN", market_type="FUTURES", default_dry_run_equity=5000.0)
-    key, secret = env.get(KEY_VAR, ""), env.get(SECRET_VAR, "")
-    if not key or not secret:
-        raise RoundtripError(f"{KEY_VAR}/{SECRET_VAR} are not set in .env (create a separate futures testnet account)")
-    if key == env.get(STAGE2_KEY_VAR):
-        raise RoundtripError(f"{KEY_VAR} is the Stage 2 soak account; use a separate testnet account")
+    if use_stage2_account:
+        if stage2_running_fn():
+            raise RoundtripError("Stage 2 is running; stop it before borrowing its testnet account")
+        key, secret = env.get(STAGE2_KEY_VAR, ""), env.get(STAGE2_SECRET_VAR, "")
+        if not key or not secret:
+            raise RoundtripError(f"{STAGE2_KEY_VAR}/{STAGE2_SECRET_VAR} are not set in .env")
+    else:
+        key, secret = env.get(KEY_VAR, ""), env.get(SECRET_VAR, "")
+        if not key or not secret:
+            raise RoundtripError(f"{KEY_VAR}/{SECRET_VAR} are not set in .env (create a separate futures testnet account)")
+        if key == env.get(STAGE2_KEY_VAR):
+            raise RoundtripError(f"{KEY_VAR} is the Stage 2 soak account; use a separate testnet account")
     ex = BinanceExecutor(api_key=key, api_secret=secret, mode="TESTNET", market_type="FUTURES")
     if "testnet" not in ex.base_url:
         raise RoundtripError(f"Refusing: base URL {ex.base_url} is not a testnet host")
@@ -207,6 +227,8 @@ def main(argv=None) -> int:
     p.add_argument("--symbol", default="BTCUSDT")
     p.add_argument("--max-notional", type=float, default=300.0)
     p.add_argument("--report-dir", type=Path, default=DEPLOY_DIR / "logs")
+    p.add_argument("--use-stage2-account", action="store_true",
+                   help="borrow the Stage 2 testnet account (refuses while Stage 2 is running)")
     args = p.parse_args(argv)
 
     log: List[str] = []
@@ -214,7 +236,7 @@ def main(argv=None) -> int:
                               "mode": "DRY_RUN" if args.dry_run else "TESTNET", "symbol": args.symbol}
     ex = None
     try:
-        ex = build_executor(args.dry_run, load_env())
+        ex = build_executor(args.dry_run, load_env(), use_stage2_account=args.use_stage2_account)
         preflight(ex)
         qty = order_qty(ex, args.symbol, mark_price(ex, args.symbol), args.max_notional)
         print(f"Round-trip on {report['mode']} {args.symbol}, qty {qty}")

@@ -26,6 +26,16 @@ class RoundtripScriptTest(unittest.TestCase):
         with self.assertRaises(rt.RoundtripError):
             rt.build_executor(False, {rt.KEY_VAR: "k", rt.SECRET_VAR: "s", rt.STAGE2_KEY_VAR: "k"})
 
+    def test_stage2_account_only_while_stage2_stopped(self):
+        env = {rt.STAGE2_KEY_VAR: "k", rt.STAGE2_SECRET_VAR: "s"}
+        with self.assertRaises(rt.RoundtripError):
+            rt.build_executor(False, env, use_stage2_account=True, stage2_running_fn=lambda: True)
+        with mock.patch.object(rt, "BinanceExecutor") as ex_cls:
+            ex_cls.return_value.base_url = "https://testnet.binancefuture.com"
+            rt.build_executor(False, env, use_stage2_account=True, stage2_running_fn=lambda: False)
+        self.assertEqual(ex_cls.call_args.kwargs["api_key"], "k")
+        self.assertEqual(ex_cls.call_args.kwargs["mode"], "TESTNET")
+
     def test_refuses_non_flat_account(self):
         ex = rt.build_executor(True, {})
         ex.mock_positions["BTCUSDT"] = {"symbol": "BTCUSDT", "side": "LONG", "amount": 0.01}

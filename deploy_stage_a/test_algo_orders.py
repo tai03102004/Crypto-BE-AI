@@ -96,5 +96,50 @@ class AlgoStopTest(unittest.TestCase):
         self.assertFalse(ex.verify_order_status("BTCUSDT", "9"))
 
 
+class MarketFillConfirmationTest(unittest.TestCase):
+    """Futures MARKET orders answered with ACK report executedQty=0 although they filled
+    (seen on testnet 2026-12-15). The entry must still get a stop, never a naked position."""
+
+    def test_market_orders_request_result_response(self):
+        ex = live_executor()
+        ex.session.post.return_value = resp(200, {"status": "FILLED", "executedQty": "0.002", "orderId": 1})
+        ex.place_market_buy("BTCUSDT", 0.002)
+        self.assertEqual(ex.session.post.call_args[1]["data"]["newOrderRespType"], "RESULT")
+
+    def test_ack_zero_fill_is_confirmed_by_order_query(self):
+        ex = live_executor()
+        ex._position_amount = mock.Mock(side_effect=[0.0, 0.002])
+        ex.session.post.side_effect = [
+            resp(200, {"status": "NEW", "executedQty": "0", "orderId": 1}),          # entry (ACK)
+            resp(200, {"algoId": 5, "algoStatus": "NEW"}),                            # stop
+        ]
+        ex.session.get.side_effect = [
+            resp(200, {"status": "FILLED", "executedQty": "0.002"}),                  # fill query
+            resp(400, {"code": -2013}), resp(200, [{"algoId": 5, "algoStatus": "NEW"}]),  # verify stop
+        ]
+        with mock.patch("binance_executor.time.sleep"):
+            res = ex.atomic_market_entry_with_stop("BTCUSDT", "LONG", 0.002, 95000.0)
+        self.assertTrue(res["success"], res)
+        self.assertEqual(res["executed_qty"], 0.002)
+        self.assertEqual(res["sl_order_id"], "5")
+
+    def test_unknown_order_status_falls_back_to_position_delta(self):
+        ex = live_executor()
+        ex._position_amount = mock.Mock(return_value=-0.003)
+        ex.session.get.return_value = resp(500, {"msg": "busy"})
+        with mock.patch("binance_executor.time.sleep"):
+            self.assertEqual(ex._confirm_fill_qty("BTCUSDT", "SHORT", 1, pre_amount=0.0), 0.003)
+            self.assertEqual(ex._confirm_fill_qty("BTCUSDT", "LONG", 1, pre_amount=0.0), 0.0)
+            # Pre-entry position unknown: protect the whole open position on our side.
+            self.assertEqual(ex._confirm_fill_qty("BTCUSDT", "SHORT", 1, pre_amount=None), 0.003)
+
+    def test_really_unfilled_order_reports_zero(self):
+        ex = live_executor()
+        ex._position_amount = mock.Mock(return_value=0.0)
+        ex.session.get.return_value = resp(200, {"status": "EXPIRED", "executedQty": "0"})
+        with mock.patch("binance_executor.time.sleep"):
+            self.assertEqual(ex._confirm_fill_qty("BTCUSDT", "LONG", 1, pre_amount=0.0), 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -293,6 +293,7 @@ class BinanceExecutor:
                 "symbol": symbol,
                 "side": "BUY",
                 "type": "MARKET",
+                "newOrderRespType": "RESULT",  # include executedQty (futures default ACK returns 0)
                 "quantity": qty
             }
             if self.market_type == "FUTURES" and self.get_position_mode() == "HEDGE":
@@ -339,6 +340,7 @@ class BinanceExecutor:
                 "symbol": symbol,
                 "side": "SELL",
                 "type": "MARKET",
+                "newOrderRespType": "RESULT",  # include executedQty (futures default ACK returns 0)
                 "quantity": qty
             }
             if self.market_type == "FUTURES":
@@ -514,6 +516,7 @@ class BinanceExecutor:
                 "symbol": symbol,
                 "side": "SELL",
                 "type": "MARKET",
+                "newOrderRespType": "RESULT",  # include executedQty (futures default ACK returns 0)
                 "quantity": qty
             }
             if self.market_type == "FUTURES":
@@ -554,6 +557,7 @@ class BinanceExecutor:
                 "symbol": symbol,
                 "side": "BUY",
                 "type": "MARKET",
+                "newOrderRespType": "RESULT",  # include executedQty (futures default ACK returns 0)
                 "quantity": qty
             }
             if self.market_type == "FUTURES":
@@ -573,6 +577,49 @@ class BinanceExecutor:
     # Atomic Entry + Native Stop Loss with Emergency Panic Circuit
     # -------------------------------------------------------------------------
 
+    def _position_amount(self, symbol: str) -> Optional[float]:
+        """Signed position amount on the exchange, or None if it cannot be read."""
+        try:
+            pos = self.get_exchange_positions().get(symbol)
+            return float(pos.get("amount", 0.0)) if pos else 0.0
+        except Exception:
+            return None
+
+    def _confirm_fill_qty(self, symbol: str, side: str, order_id: Any, pre_amount: Optional[float],
+                          attempts: int = 5, delay_s: float = 0.5) -> float:
+        """
+        Resolves the filled quantity of a market entry whose response reported 0:
+          1. poll the order status;
+          2. otherwise use the change in the exchange position since before the entry.
+        Returns 0.0 only when the exchange confirms nothing was filled.
+        """
+        for _ in range(attempts):
+            if order_id:
+                try:
+                    res = self.session.get(f"{self.base_url}{self.api_prefix}/order",
+                                           params=self._sign_params({"symbol": symbol, "orderId": order_id}), timeout=10)
+                    if res.status_code == 200:
+                        data = res.json()
+                        qty = float(data.get("executedQty") or 0.0)
+                        if qty > 0 and data.get("status") in ("FILLED", "PARTIALLY_FILLED"):
+                            return qty
+                        if data.get("status") in ("CANCELED", "EXPIRED", "REJECTED"):
+                            break
+                except Exception as e:
+                    print(f"⚠️ [Fill Check] order query failed: {e}")
+            time.sleep(delay_s)
+
+        post_amount = self._position_amount(symbol)
+        if post_amount is not None and pre_amount is not None:
+            delta = post_amount - pre_amount
+            qty = delta if side.upper() == "LONG" else -delta
+            return self.format_quantity(symbol, qty) if qty > 0 else 0.0
+        if post_amount:
+            # Cannot tell what was there before: protect the whole open position on our side.
+            if (post_amount > 0) == (side.upper() == "LONG"):
+                return self.format_quantity(symbol, abs(post_amount))
+        return 0.0
+
     def atomic_market_entry_with_stop(
         self,
         symbol: str,
@@ -588,6 +635,10 @@ class BinanceExecutor:
           4. Verify stop loss is active on exchange.
           5. Emergency Panic Circuit: If stop loss fails, closes position immediately at Market!
         """
+        # Position before entry, so the real fill can be derived from the exchange if
+        # the order response does not report it.
+        pre_amount = self._position_amount(symbol)
+
         # Step 1: Market Entry
         if side.upper() == "LONG":
             entry_res = self.place_market_buy(symbol, quantity)
@@ -604,8 +655,11 @@ class BinanceExecutor:
                 "executed_qty": 0.0
             }
 
-        # Step 2: Handle actual executed quantity
-        actual_qty = float(entry_res.get("executedQty", quantity))
+        # Step 2: Handle actual executed quantity. A 0 here must never be trusted blindly:
+        # the order may have filled (ACK response) and leaving it would be a naked position.
+        actual_qty = float(entry_res.get("executedQty") or 0.0)
+        if actual_qty <= 0 and self.mode != "DRY_RUN":
+            actual_qty = self._confirm_fill_qty(symbol, side, entry_res.get("orderId"), pre_amount)
         if actual_qty <= 0:
             return {
                 "success": False,
