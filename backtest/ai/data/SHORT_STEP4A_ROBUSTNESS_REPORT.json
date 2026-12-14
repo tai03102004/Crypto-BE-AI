@@ -1,0 +1,390 @@
+{
+  "report_name": "SHORT_STEP4A_BASELINE_ROBUSTNESS_REPORT",
+  "created_at": "2026-11-21T16:08:35.345482",
+  "step3_audit_closure": {
+    "reconciliation": {
+      "dev_total": {
+        "n": 125,
+        "mean_r": 0.09822319999999998,
+        "total_r": 12.277899999999997,
+        "pnl": 89.58779999999999
+      },
+      "fold_1": {
+        "n": 25,
+        "mean_r": -0.183768,
+        "total_r": -4.5942,
+        "pnl": -34.53550000000001
+      },
+      "walk_forward_folds_2_5": {
+        "n": 100,
+        "mean_r": 0.16872099999999995,
+        "total_r": 16.872099999999996,
+        "pnl": 124.12329999999997
+      },
+      "discrepancy": 0.0
+    },
+    "model_b_audit": {
+      "all_folds_non_zero_features": 0,
+      "sparsity_pct": 100.0,
+      "nature": "CONSTANT_INTERCEPT_NULL_MODEL"
+    },
+    "permutation_and_cluster_test": {
+      "observed_spearman": -0.3660522273425499,
+      "raw_p": 2.691255740120598e-05,
+      "block_permutation_p_14d": 0.0035,
+      "cluster_bootstrap_95_ci": [
+        -0.5445063763833752,
+        -0.15971739718480668
+      ]
+    }
+  },
+  "asset_and_regime_audit": {
+    "asset_breakdown": {
+      "BTCUSDT": {
+        "trades": 77,
+        "win_rate_pct": 24.675324675324674,
+        "mean_r": -0.1434493506493506,
+        "median_r": -1.0457,
+        "profit_factor": 0.8032037999469062,
+        "net_pnl": -36.8429,
+        "max_dd_r": 32.688900000000004
+      },
+      "ETHUSDT": {
+        "trades": 81,
+        "win_rate_pct": 23.456790123456788,
+        "mean_r": -0.21396790123456794,
+        "median_r": -1.0296,
+        "profit_factor": 0.682764503245315,
+        "net_pnl": -145.40870000000007,
+        "max_dd_r": 30.507199999999994
+      },
+      "SOLUSDT": {
+        "trades": 74,
+        "win_rate_pct": 33.78378378378378,
+        "mean_r": 0.059554054054054055,
+        "median_r": -0.8361000000000001,
+        "profit_factor": 1.1016536303055606,
+        "net_pnl": 56.258199999999995,
+        "max_dd_r": 10.733200000000002
+      },
+      "BNBUSDT": {
+        "trades": 69,
+        "win_rate_pct": 31.88405797101449,
+        "mean_r": 0.05291304347826084,
+        "median_r": -1.0287,
+        "profit_factor": 1.0814094016598512,
+        "net_pnl": -4.321600000000007,
+        "max_dd_r": 17.089899999999997
+      }
+    },
+    "period_breakdown": {
+      "Dev (2022-2023 Bear/Recov)": {
+        "trades": 125,
+        "win_rate_pct": 31.2,
+        "mean_r": 0.09822319999999998,
+        "median_r": -1.0191,
+        "net_pnl": 89.58779999999999
+      },
+      "Val (2024 Bull Run)": {
+        "trades": 56,
+        "win_rate_pct": 23.214285714285715,
+        "mean_r": -0.36657857142857136,
+        "median_r": -0.7411000000000001,
+        "net_pnl": -179.7292
+      },
+      "Holdout (2025-2026 Recent)": {
+        "trades": 120,
+        "win_rate_pct": 27.500000000000004,
+        "mean_r": -0.10057083333333333,
+        "median_r": -1.0329000000000002,
+        "net_pnl": -40.173599999999986
+      }
+    }
+  },
+  "parameter_sensitivity": {
+    "entry_exit_grid": [
+      {
+        "entry_period": 20,
+        "exit_period": 10,
+        "atr_multiplier": 2.0,
+        "total_trades": 589,
+        "win_rate_pct": 31.57894736842105,
+        "profit_factor": 0.9533670319326819,
+        "avg_return_pct": -7.296933065456468
+      },
+      {
+        "entry_period": 20,
+        "exit_period": 15,
+        "atr_multiplier": 2.0,
+        "total_trades": 544,
+        "win_rate_pct": 31.61764705882353,
+        "profit_factor": 0.9723352432281662,
+        "avg_return_pct": -7.784929842621241
+      },
+      {
+        "entry_period": 20,
+        "exit_period": 20,
+        "atr_multiplier": 2.0,
+        "total_trades": 506,
+        "win_rate_pct": 30.632411067193676,
+        "profit_factor": 0.9866647955704885,
+        "avg_return_pct": -8.172668033016166
+      },
+      {
+        "entry_period": 20,
+        "exit_period": 25,
+        "atr_multiplier": 2.0,
+        "total_trades": 490,
+        "win_rate_pct": 30.612244897959183,
+        "profit_factor": 0.91421498640098,
+        "avg_return_pct": -3.2172307394095387
+      },
+      {
+        "entry_period": 20,
+        "exit_period": 30,
+        "atr_multiplier": 2.0,
+        "total_trades": 458,
+        "win_rate_pct": 29.03930131004367,
+        "profit_factor": 0.9597638336331699,
+        "avg_return_pct": -5.756474348645543
+      },
+      {
+        "entry_period": 35,
+        "exit_period": 10,
+        "atr_multiplier": 2.0,
+        "total_trades": 437,
+        "win_rate_pct": 29.74828375286041,
+        "profit_factor": 0.9366903501590023,
+        "avg_return_pct": -4.550877662921113
+      },
+      {
+        "entry_period": 35,
+        "exit_period": 15,
+        "atr_multiplier": 2.0,
+        "total_trades": 409,
+        "win_rate_pct": 31.05134474327628,
+        "profit_factor": 0.9242175521680256,
+        "avg_return_pct": -3.382638715785979
+      },
+      {
+        "entry_period": 35,
+        "exit_period": 20,
+        "atr_multiplier": 2.0,
+        "total_trades": 390,
+        "win_rate_pct": 29.743589743589745,
+        "profit_factor": 0.9256405752096567,
+        "avg_return_pct": -3.122390829741085
+      },
+      {
+        "entry_period": 35,
+        "exit_period": 25,
+        "atr_multiplier": 2.0,
+        "total_trades": 380,
+        "win_rate_pct": 28.68421052631579,
+        "profit_factor": 0.850490695951341,
+        "avg_return_pct": 1.0214629182028432
+      },
+      {
+        "entry_period": 35,
+        "exit_period": 30,
+        "atr_multiplier": 2.0,
+        "total_trades": 364,
+        "win_rate_pct": 27.472527472527474,
+        "profit_factor": 0.8952430549073379,
+        "avg_return_pct": -1.1937513017806083
+      },
+      {
+        "entry_period": 55,
+        "exit_period": 10,
+        "atr_multiplier": 2.0,
+        "total_trades": 326,
+        "win_rate_pct": 29.141104294478527,
+        "profit_factor": 0.9508455670123561,
+        "avg_return_pct": -3.7706094208279435
+      },
+      {
+        "entry_period": 55,
+        "exit_period": 15,
+        "atr_multiplier": 2.0,
+        "total_trades": 314,
+        "win_rate_pct": 29.29936305732484,
+        "profit_factor": 0.8788954227243696,
+        "avg_return_pct": -0.5043901096223462
+      },
+      {
+        "entry_period": 55,
+        "exit_period": 20,
+        "atr_multiplier": 2.0,
+        "total_trades": 301,
+        "win_rate_pct": 28.23920265780731,
+        "profit_factor": 0.8823996143367472,
+        "avg_return_pct": -0.38356941430650127
+      },
+      {
+        "entry_period": 55,
+        "exit_period": 25,
+        "atr_multiplier": 2.0,
+        "total_trades": 295,
+        "win_rate_pct": 25.423728813559322,
+        "profit_factor": 0.8028246902773746,
+        "avg_return_pct": 3.402204522371633
+      },
+      {
+        "entry_period": 55,
+        "exit_period": 30,
+        "atr_multiplier": 2.0,
+        "total_trades": 282,
+        "win_rate_pct": 23.75886524822695,
+        "profit_factor": 0.8895404207066502,
+        "avg_return_pct": -0.35935063088696184
+      },
+      {
+        "entry_period": 75,
+        "exit_period": 10,
+        "atr_multiplier": 2.0,
+        "total_trades": 259,
+        "win_rate_pct": 29.72972972972973,
+        "profit_factor": 1.1229388133817473,
+        "avg_return_pct": -8.248891623187712
+      },
+      {
+        "entry_period": 75,
+        "exit_period": 15,
+        "atr_multiplier": 2.0,
+        "total_trades": 251,
+        "win_rate_pct": 29.482071713147413,
+        "profit_factor": 1.0024754042886521,
+        "avg_return_pct": -4.49175989377963
+      },
+      {
+        "entry_period": 75,
+        "exit_period": 20,
+        "atr_multiplier": 2.0,
+        "total_trades": 240,
+        "win_rate_pct": 29.166666666666668,
+        "profit_factor": 0.9891866633923581,
+        "avg_return_pct": -3.873460661181198
+      },
+      {
+        "entry_period": 75,
+        "exit_period": 25,
+        "atr_multiplier": 2.0,
+        "total_trades": 236,
+        "win_rate_pct": 25.423728813559322,
+        "profit_factor": 0.8638778525801475,
+        "avg_return_pct": 0.649294947254933
+      },
+      {
+        "entry_period": 75,
+        "exit_period": 30,
+        "atr_multiplier": 2.0,
+        "total_trades": 225,
+        "win_rate_pct": 24.0,
+        "profit_factor": 0.9850079783453095,
+        "avg_return_pct": -3.5164899392761297
+      },
+      {
+        "entry_period": 100,
+        "exit_period": 10,
+        "atr_multiplier": 2.0,
+        "total_trades": 218,
+        "win_rate_pct": 29.81651376146789,
+        "profit_factor": 1.0984494325969052,
+        "avg_return_pct": -6.5388039146508845
+      },
+      {
+        "entry_period": 100,
+        "exit_period": 15,
+        "atr_multiplier": 2.0,
+        "total_trades": 211,
+        "win_rate_pct": 27.96208530805687,
+        "profit_factor": 1.0023081682755324,
+        "avg_return_pct": -3.775199810456198
+      },
+      {
+        "entry_period": 100,
+        "exit_period": 20,
+        "atr_multiplier": 2.0,
+        "total_trades": 204,
+        "win_rate_pct": 27.450980392156865,
+        "profit_factor": 0.9609482977219842,
+        "avg_return_pct": -2.4121045286611693
+      },
+      {
+        "entry_period": 100,
+        "exit_period": 25,
+        "atr_multiplier": 2.0,
+        "total_trades": 202,
+        "win_rate_pct": 23.762376237623762,
+        "profit_factor": 0.8162473294546544,
+        "avg_return_pct": 2.406953091457723
+      },
+      {
+        "entry_period": 100,
+        "exit_period": 30,
+        "atr_multiplier": 2.0,
+        "total_trades": 192,
+        "win_rate_pct": 22.395833333333336,
+        "profit_factor": 0.9695819618033796,
+        "avg_return_pct": -2.48099181222515
+      }
+    ],
+    "atr_sensitivity": [
+      {
+        "atr_multiplier": 1.5,
+        "trades": 332,
+        "win_rate": 22.89156626506024,
+        "profit_factor": 0.8497194725380616,
+        "avg_return_pct": 0.596625369459005
+      },
+      {
+        "atr_multiplier": 2.0,
+        "trades": 301,
+        "win_rate": 28.23920265780731,
+        "profit_factor": 0.8823996143367472,
+        "avg_return_pct": -0.38356941430650127
+      },
+      {
+        "atr_multiplier": 2.5,
+        "trades": 282,
+        "win_rate": 31.560283687943265,
+        "profit_factor": 0.8798839861557034,
+        "avg_return_pct": 0.049907727875310615
+      },
+      {
+        "atr_multiplier": 3.0,
+        "trades": 269,
+        "win_rate": 34.572490706319705,
+        "profit_factor": 0.8819889245557526,
+        "avg_return_pct": 0.10064372402641486
+      }
+    ],
+    "baseline_combo": {
+      "entry_period": 55,
+      "exit_period": 20,
+      "atr_multiplier": 2.0,
+      "total_trades": 301,
+      "win_rate_pct": 28.23920265780731,
+      "profit_factor": 0.8823996143367472,
+      "avg_return_pct": -0.38356941430650127
+    }
+  },
+  "timeframe_and_friction_audit": {
+    "friction_drag": {
+      "total_fees_usd": 72.82990000000001,
+      "fee_drag_pct_of_risk": 2.779020340373414
+    },
+    "timeframe_comparison": {
+      "4H": {
+        "trades": 29,
+        "win_rate": 34.48275862068966,
+        "pnl_pct": -8.873271057054012
+      },
+      "1H": {
+        "trades": 116,
+        "win_rate": 24.137931034482758,
+        "pnl_pct": -16.744733843599125
+      }
+    }
+  }
+}

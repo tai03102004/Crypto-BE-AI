@@ -1,0 +1,215 @@
+{
+  "report_name": "SHORT_STEP4C1_VERIFICATION_REPORT",
+  "created_at": "2026-11-21T18:47:00",
+  "selection_rules_sensitivity": {
+    "Original Alphabetical (BNB>BTC>ETH>SOL)": {
+      "trades_taken": 190,
+      "trades_rejected": 111,
+      "final_equity": 1042.9970572239472,
+      "net_return_pct": 4.2997057223947195,
+      "win_rate_pct": 28.947368421052634,
+      "max_drawdown_pct": 24.748332211126677
+    },
+    "Breakout Magnitude (Depth)": {
+      "trades_taken": 190,
+      "trades_rejected": 111,
+      "final_equity": 1032.0712090427567,
+      "net_return_pct": 3.207120904275666,
+      "win_rate_pct": 28.421052631578945,
+      "max_drawdown_pct": 24.93741804901893
+    },
+    "Volume Surge Z-Score": {
+      "trades_taken": 191,
+      "trades_rejected": 110,
+      "final_equity": 1029.7395971312978,
+      "net_return_pct": 2.973959713129784,
+      "win_rate_pct": 28.79581151832461,
+      "max_drawdown_pct": 25.571204053124703
+    },
+    "Market Cap Priority (BTC>ETH>SOL>BNB)": {
+      "trades_taken": 190,
+      "trades_rejected": 111,
+      "final_equity": 1028.4655021618971,
+      "net_return_pct": 2.846550216189712,
+      "win_rate_pct": 28.421052631578945,
+      "max_drawdown_pct": 23.619787856290365
+    },
+    "Reverse Alphabetical (SOL>ETH>BTC>BNB)": {
+      "trades_taken": 191,
+      "trades_rejected": 110,
+      "final_equity": 992.2567823387033,
+      "net_return_pct": -0.774321766129674,
+      "win_rate_pct": 28.79581151832461,
+      "max_drawdown_pct": 24.40709408103108
+    },
+    "Adversarial Worst (Lookahead Floor)": {
+      "trades_taken": 194,
+      "trades_rejected": 107,
+      "final_equity": 923.3622389391656,
+      "net_return_pct": -7.663776106083435,
+      "win_rate_pct": 26.804123711340207,
+      "max_drawdown_pct": 27.547200986239652
+    },
+    "Oracle Best (Lookahead Ceiling)": {
+      "trades_taken": 186,
+      "trades_rejected": 115,
+      "final_equity": 1142.8865214076409,
+      "net_return_pct": 14.288652140764087,
+      "win_rate_pct": 31.182795698924732,
+      "max_drawdown_pct": 22.45325965795847
+    }
+  },
+  "dynamic_equity_policy_comparison": {
+    "Policy_A_No_Cap": {
+      "taken": 291,
+      "rejected": 10,
+      "final_equity": 855.4013020244423,
+      "net_return_pct": -14.459869797555768,
+      "win_rate_pct": 28.1786941580756,
+      "max_drawdown_pct": 42.43810570795733
+    },
+    "Policy_B_Cap_2pos_2pct": {
+      "taken": 188,
+      "rejected": 113,
+      "final_equity": 1050.4473837399714,
+      "net_return_pct": 5.044738373997143,
+      "win_rate_pct": 28.723404255319153,
+      "max_drawdown_pct": 22.835881540333332
+    },
+    "Policy_C_Cap_3pos_3pct": {
+      "taken": 246,
+      "rejected": 55,
+      "final_equity": 876.5391925228716,
+      "net_return_pct": -12.346080747712836,
+      "win_rate_pct": 28.04878048780488,
+      "max_drawdown_pct": 33.424008145419016
+    }
+  },
+  "yearly_breakdown": {
+    "2022": {
+      "policy_a_pnl": 261.55328688913966,
+      "policy_b_pnl": 218.35420794154743,
+      "policy_c_pnl": 216.86984205384982,
+      "policy_b_taken_count": 42,
+      "policy_b_rejected_count": 29
+    },
+    "2023": {
+      "policy_a_pnl": -180.75423941691463,
+      "policy_b_pnl": -85.7200104507569,
+      "policy_c_pnl": -134.27561682492197,
+      "policy_b_taken_count": 39,
+      "policy_b_rejected_count": 15
+    },
+    "2024": {
+      "policy_a_pnl": -172.61429776463316,
+      "policy_b_pnl": -81.10962873033317,
+      "policy_c_pnl": -141.1914152982024,
+      "policy_b_taken_count": 36,
+      "policy_b_rejected_count": 20
+    },
+    "2025": {
+      "policy_a_pnl": -166.50118453218525,
+      "policy_b_pnl": -88.97190357181873,
+      "policy_c_pnl": -121.22862140722559,
+      "policy_b_taken_count": 46,
+      "policy_b_rejected_count": 29
+    },
+    "2026": {
+      "policy_a_pnl": 113.71773684903616,
+      "policy_b_pnl": 87.89471855133344,
+      "policy_c_pnl": 56.36500399937229,
+      "policy_b_taken_count": 25,
+      "policy_b_rejected_count": 20
+    }
+  },
+  "asset_breakdown": {
+    "BTCUSDT": {
+      "policy_a_pnl": -36.300259470456204,
+      "policy_b_pnl": 14.681268242015081,
+      "policy_c_pnl": -20.0150545730633,
+      "policy_b_taken_count": 55,
+      "policy_b_rejected_count": 22
+    },
+    "ETHUSDT": {
+      "policy_a_pnl": -141.4779035752017,
+      "policy_b_pnl": 2.700344942629158,
+      "policy_c_pnl": -102.17940645295359,
+      "policy_b_taken_count": 54,
+      "policy_b_rejected_count": 27
+    },
+    "SOLUSDT": {
+      "policy_a_pnl": 41.94052913473817,
+      "policy_b_pnl": 42.437130948011585,
+      "policy_c_pnl": 22.238543976965204,
+      "policy_b_taken_count": 47,
+      "policy_b_rejected_count": 27
+    },
+    "BNBUSDT": {
+      "policy_a_pnl": -8.76106406463758,
+      "policy_b_pnl": -9.371360392683801,
+      "policy_c_pnl": -23.504890428076187,
+      "policy_b_taken_count": 32,
+      "policy_b_rejected_count": 37
+    }
+  },
+  "regime_breakdown": {
+    "BEARISH_HIGH_VOL": {
+      "policy_a_pnl": 222.10805114224763,
+      "policy_b_pnl": 58.760725319033774,
+      "policy_c_pnl": 113.81724667680538,
+      "policy_b_taken_count": 35,
+      "policy_b_rejected_count": 38
+    },
+    "BEARISH_LOW_VOL": {
+      "policy_a_pnl": -270.7409364328939,
+      "policy_b_pnl": -111.69905439603305,
+      "policy_c_pnl": -184.1855390736324,
+      "policy_b_taken_count": 62,
+      "policy_b_rejected_count": 31
+    },
+    "BEARISH_NORMAL_VOL": {
+      "policy_a_pnl": -86.72203900563196,
+      "policy_b_pnl": 93.74459799627793,
+      "policy_c_pnl": -45.74187030713637,
+      "policy_b_taken_count": 43,
+      "policy_b_rejected_count": 41
+    },
+    "BULLISH_HIGH_VOL": {
+      "policy_a_pnl": -3.0501110467349015,
+      "policy_b_pnl": 9.328563566761995,
+      "policy_c_pnl": -1.4075551992981303,
+      "policy_b_taken_count": 11,
+      "policy_b_rejected_count": 1
+    },
+    "BULLISH_LOW_VOL": {
+      "policy_a_pnl": 11.51920015011585,
+      "policy_b_pnl": 10.278437717350823,
+      "policy_c_pnl": 11.756545947329753,
+      "policy_b_taken_count": 17,
+      "policy_b_rejected_count": 0
+    },
+    "BULLISH_NORMAL_VOL": {
+      "policy_a_pnl": -17.712862782660032,
+      "policy_b_pnl": -9.965886463419407,
+      "policy_c_pnl": -17.6996355211961,
+      "policy_b_taken_count": 20,
+      "policy_b_rejected_count": 2
+    }
+  },
+  "rejected_signals_audit": {
+    "total_rejected": 113,
+    "mean_realized_r": -0.26018584070796463,
+    "win_rate_pct": 27.43362831858407,
+    "total_avoided_loss_usd": -221.20229999999998,
+    "rejection_reasons": {
+      "CAPACITY_EXCEEDED": 108,
+      "RISK_BUDGET_EXCEEDED": 5
+    },
+    "rejection_by_symbol": {
+      "BNBUSDT": 37,
+      "ETHUSDT": 27,
+      "SOLUSDT": 27,
+      "BTCUSDT": 22
+    }
+  }
+}

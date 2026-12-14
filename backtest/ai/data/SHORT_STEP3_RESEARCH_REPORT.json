@@ -1,0 +1,2955 @@
+{
+  "report_name": "SHORT_STEP3_FEATURE_SELECTION_RESEARCH",
+  "created_at": "2026-11-21T15:40:20.355765",
+  "preflight_audit": {
+    "mbb_sensitivity": {
+      "7": {
+        "channel_width_pct": {
+          "mean_spearman": 0.29331283294124866,
+          "ci_95": [
+            0.03486715274913003,
+            0.5319240402835427
+          ],
+          "p_boot": 0.031,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0713
+        },
+        "channel_width_change": {
+          "mean_spearman": 0.19298750347255056,
+          "ci_95": [
+            -0.028393471207055845,
+            0.39515972792721493
+          ],
+          "p_boot": 0.091,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.1495
+        },
+        "breakout_magnitude_pct": {
+          "mean_spearman": 0.14015938120546492,
+          "ci_95": [
+            -0.058860323554041576,
+            0.3382316144713083
+          ],
+          "p_boot": 0.172,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.24724999999999997
+        },
+        "breakout_close_position": {
+          "mean_spearman": 0.02599836063105056,
+          "ci_95": [
+            -0.1752330809081522,
+            0.22282456173423992
+          ],
+          "p_boot": 0.777,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.8123181818181819
+        },
+        "dist_to_ema200_pct": {
+          "mean_spearman": -0.06958153415728528,
+          "ci_95": [
+            -0.2847545649492764,
+            0.16494322156798238
+          ],
+          "p_boot": 0.531,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.61065
+        },
+        "ema50_slope_5": {
+          "mean_spearman": -0.24772494796464242,
+          "ci_95": [
+            -0.45114924820867713,
+            -0.04097657705485978
+          ],
+          "p_boot": 0.021,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.05366666666666667
+        },
+        "natr": {
+          "mean_spearman": 0.4235357404463845,
+          "ci_95": [
+            0.1744503188128239,
+            0.6420640212274882
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.002875
+        },
+        "atr_expansion": {
+          "mean_spearman": 0.24879765315168428,
+          "ci_95": [
+            0.00886448903726078,
+            0.47616392567958143
+          ],
+          "p_boot": 0.044,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.08433333333333333
+        },
+        "vol_ratio": {
+          "mean_spearman": -0.1425791993945842,
+          "ci_95": [
+            -0.3634246903449387,
+            0.07814907590877448
+          ],
+          "p_boot": 0.216,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.29223529411764704
+        },
+        "breakout_volume_zscore": {
+          "mean_spearman": -0.136711351919718,
+          "ci_95": [
+            -0.3616900472479851,
+            0.09337696842404508
+          ],
+          "p_boot": 0.25,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.3194444444444444
+        },
+        "asset_ret_24h": {
+          "mean_spearman": -0.36718918260210476,
+          "ci_95": [
+            -0.5674163078432657,
+            -0.14154994730136752
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0032857142857142855
+        },
+        "asset_ret_7d": {
+          "mean_spearman": -0.23572041911701253,
+          "ci_95": [
+            -0.4759176114883388,
+            0.00837911647799955
+          ],
+          "p_boot": 0.059,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.10438461538461538
+        },
+        "btc_ret_24h": {
+          "mean_spearman": -0.23061489004833025,
+          "ci_95": [
+            -0.4407912505387223,
+            -0.010838836082686171
+          ],
+          "p_boot": 0.044,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.08433333333333333
+        },
+        "btc_natr": {
+          "mean_spearman": 0.4062813688575137,
+          "ci_95": [
+            0.16097241365739653,
+            0.6165794564522109
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0032857142857142855
+        },
+        "compression_duration_bars": {
+          "mean_spearman": -0.04595997860813297,
+          "ci_95": [
+            -0.2413262506974235,
+            0.14703695369891578
+          ],
+          "p_boot": 0.653,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.7151904761904762
+        },
+        "natr_percentile_55": {
+          "mean_spearman": 0.3496239888950046,
+          "ci_95": [
+            0.17356766381570216,
+            0.5080261273269042
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.002875
+        },
+        "range_contraction_ratio": {
+          "mean_spearman": 0.006594702337740614,
+          "ci_95": [
+            -0.18258260178800403,
+            0.1917351742475408
+          ],
+          "p_boot": 0.922,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.922
+        },
+        "channel_tightness_to_atr": {
+          "mean_spearman": -0.3141993936316806,
+          "ci_95": [
+            -0.4678634554704339,
+            -0.146622634803792
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.002875
+        },
+        "resistance_touch_count": {
+          "mean_spearman": -0.34623812411273125,
+          "ci_95": [
+            -0.5307829610570213,
+            -0.14906575408786696
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0032857142857142855
+        },
+        "pre_breakout_runup_5b": {
+          "mean_spearman": -0.2625932620543643,
+          "ci_95": [
+            -0.45145633892074605,
+            -0.062188658190149196
+          ],
+          "p_boot": 0.008,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.023
+        },
+        "volume_trend_slope_10b": {
+          "mean_spearman": -0.11764819035738333,
+          "ci_95": [
+            -0.3272237228204483,
+            0.10001906003353472
+          ],
+          "p_boot": 0.296,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.3583157894736842
+        },
+        "volume_percentile_55": {
+          "mean_spearman": 0.17681500259276867,
+          "ci_95": [
+            -0.03783407039224888,
+            0.37718970054813705
+          ],
+          "p_boot": 0.098,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.15026666666666666
+        },
+        "macro_btc_natr_percentile_55": {
+          "mean_spearman": 0.3399758229940779,
+          "ci_95": [
+            0.17451119481370775,
+            0.48347381257727656
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.002875
+        }
+      },
+      "14": {
+        "channel_width_pct": {
+          "mean_spearman": 0.29065676301054627,
+          "ci_95": [
+            0.027691260707464325,
+            0.5305094335673834
+          ],
+          "p_boot": 0.029,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.06670000000000001
+        },
+        "channel_width_change": {
+          "mean_spearman": 0.18902791150983814,
+          "ci_95": [
+            -0.05407719892878598,
+            0.40784303462470006
+          ],
+          "p_boot": 0.108,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.16713333333333333
+        },
+        "breakout_magnitude_pct": {
+          "mean_spearman": 0.1422448201886062,
+          "ci_95": [
+            -0.07050395322748321,
+            0.3589297913346794
+          ],
+          "p_boot": 0.182,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.261625
+        },
+        "breakout_close_position": {
+          "mean_spearman": 0.03210152807847552,
+          "ci_95": [
+            -0.17714585803450314,
+            0.24396958332415095
+          ],
+          "p_boot": 0.762,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.7966363636363636
+        },
+        "dist_to_ema200_pct": {
+          "mean_spearman": -0.0647615476596512,
+          "ci_95": [
+            -0.3020311364527744,
+            0.17407904100176158
+          ],
+          "p_boot": 0.6,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6571428571428571
+        },
+        "ema50_slope_5": {
+          "mean_spearman": -0.2468555515365203,
+          "ci_95": [
+            -0.4466603231865825,
+            -0.03864419015254796
+          ],
+          "p_boot": 0.016,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.04088888888888889
+        },
+        "natr": {
+          "mean_spearman": 0.4208627143338442,
+          "ci_95": [
+            0.16045919964303246,
+            0.6487295236184198
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.007666666666666666
+        },
+        "atr_expansion": {
+          "mean_spearman": 0.24745679373988094,
+          "ci_95": [
+            -0.006362885699189523,
+            0.4821331161857808
+          ],
+          "p_boot": 0.059,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.11308333333333333
+        },
+        "vol_ratio": {
+          "mean_spearman": -0.13935568909428372,
+          "ci_95": [
+            -0.35061104855700626,
+            0.10587734756475187
+          ],
+          "p_boot": 0.247,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.3341764705882353
+        },
+        "breakout_volume_zscore": {
+          "mean_spearman": -0.1343418886566773,
+          "ci_95": [
+            -0.35428787066623024,
+            0.11110820734133722
+          ],
+          "p_boot": 0.265,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.33861111111111114
+        },
+        "asset_ret_24h": {
+          "mean_spearman": -0.3674517225782614,
+          "ci_95": [
+            -0.5861792183196021,
+            -0.1371291430465305
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.007666666666666666
+        },
+        "asset_ret_7d": {
+          "mean_spearman": -0.2368699785361283,
+          "ci_95": [
+            -0.48184485405006683,
+            0.03629177338596203
+          ],
+          "p_boot": 0.071,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.1256153846153846
+        },
+        "btc_ret_24h": {
+          "mean_spearman": -0.2316355867018073,
+          "ci_95": [
+            -0.44600550329377386,
+            0.006464867967668063
+          ],
+          "p_boot": 0.057,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.11308333333333333
+        },
+        "btc_natr": {
+          "mean_spearman": 0.404480082584732,
+          "ci_95": [
+            0.14266623058048172,
+            0.6261091111195592
+          ],
+          "p_boot": 0.003,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.009857142857142858
+        },
+        "compression_duration_bars": {
+          "mean_spearman": -0.05367674336028631,
+          "ci_95": [
+            -0.2546068048641288,
+            0.14127396789361457
+          ],
+          "p_boot": 0.595,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6571428571428571
+        },
+        "natr_percentile_55": {
+          "mean_spearman": 0.34801792828082084,
+          "ci_95": [
+            0.16931134980548457,
+            0.5038314052026729
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.007666666666666666
+        },
+        "range_contraction_ratio": {
+          "mean_spearman": 0.008357229418515978,
+          "ci_95": [
+            -0.18162920129004478,
+            0.18632578395007185
+          ],
+          "p_boot": 0.911,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.911
+        },
+        "channel_tightness_to_atr": {
+          "mean_spearman": -0.3164858649690813,
+          "ci_95": [
+            -0.47551292118229627,
+            -0.1465041884090862
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.007666666666666666
+        },
+        "resistance_touch_count": {
+          "mean_spearman": -0.34957099032165545,
+          "ci_95": [
+            -0.5488657759924224,
+            -0.14887004444645746
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        },
+        "pre_breakout_runup_5b": {
+          "mean_spearman": -0.26758399992146026,
+          "ci_95": [
+            -0.4616585305720972,
+            -0.08305380861015003
+          ],
+          "p_boot": 0.007,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.020125
+        },
+        "volume_trend_slope_10b": {
+          "mean_spearman": -0.11459001163906095,
+          "ci_95": [
+            -0.3189619026614499,
+            0.0898557441020516
+          ],
+          "p_boot": 0.283,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.34257894736842104
+        },
+        "volume_percentile_55": {
+          "mean_spearman": 0.17385134411550757,
+          "ci_95": [
+            -0.032789367029017004,
+            0.3697438708422358
+          ],
+          "p_boot": 0.109,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.16713333333333333
+        },
+        "macro_btc_natr_percentile_55": {
+          "mean_spearman": 0.33662675938754,
+          "ci_95": [
+            0.1699618686493645,
+            0.4806756008463231
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        }
+      },
+      "21": {
+        "channel_width_pct": {
+          "mean_spearman": 0.28982418062592374,
+          "ci_95": [
+            0.04181390100232047,
+            0.5147450025605231
+          ],
+          "p_boot": 0.028,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0644
+        },
+        "channel_width_change": {
+          "mean_spearman": 0.19167260267379432,
+          "ci_95": [
+            -0.047630121803468935,
+            0.40839450307379244
+          ],
+          "p_boot": 0.102,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.15639999999999998
+        },
+        "breakout_magnitude_pct": {
+          "mean_spearman": 0.14569208857847898,
+          "ci_95": [
+            -0.05702114551880189,
+            0.33794062344916254
+          ],
+          "p_boot": 0.148,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.21275
+        },
+        "breakout_close_position": {
+          "mean_spearman": 0.02785745813265654,
+          "ci_95": [
+            -0.16117958987160272,
+            0.21226263038923437
+          ],
+          "p_boot": 0.776,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.8112727272727273
+        },
+        "dist_to_ema200_pct": {
+          "mean_spearman": -0.06868274075359765,
+          "ci_95": [
+            -0.290413487285066,
+            0.1707008912573633
+          ],
+          "p_boot": 0.562,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6463000000000001
+        },
+        "ema50_slope_5": {
+          "mean_spearman": -0.24818893232012296,
+          "ci_95": [
+            -0.43764558740793663,
+            -0.03943855552300476
+          ],
+          "p_boot": 0.025,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0638888888888889
+        },
+        "natr": {
+          "mean_spearman": 0.42252345683462,
+          "ci_95": [
+            0.17749984860515655,
+            0.6373306337758387
+          ],
+          "p_boot": 0.003,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.009857142857142858
+        },
+        "atr_expansion": {
+          "mean_spearman": 0.24680853956889398,
+          "ci_95": [
+            0.006185133721797611,
+            0.447321368676693
+          ],
+          "p_boot": 0.048,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.09200000000000001
+        },
+        "vol_ratio": {
+          "mean_spearman": -0.13763794995226206,
+          "ci_95": [
+            -0.35614392307095716,
+            0.09919548137159714
+          ],
+          "p_boot": 0.247,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.3341764705882353
+        },
+        "breakout_volume_zscore": {
+          "mean_spearman": -0.1318823623989427,
+          "ci_95": [
+            -0.3580212424643672,
+            0.1176994704226222
+          ],
+          "p_boot": 0.283,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.34257894736842104
+        },
+        "asset_ret_24h": {
+          "mean_spearman": -0.3700957043291229,
+          "ci_95": [
+            -0.5744998448162772,
+            -0.14074866792677485
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.009857142857142858
+        },
+        "asset_ret_7d": {
+          "mean_spearman": -0.23483739583245952,
+          "ci_95": [
+            -0.4678966280131402,
+            0.010734381825752398
+          ],
+          "p_boot": 0.061,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.10792307692307693
+        },
+        "btc_ret_24h": {
+          "mean_spearman": -0.2323690687379518,
+          "ci_95": [
+            -0.4460467869035687,
+            -0.008259791930557904
+          ],
+          "p_boot": 0.045,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.09200000000000001
+        },
+        "btc_natr": {
+          "mean_spearman": 0.40563274103727825,
+          "ci_95": [
+            0.15820532751904678,
+            0.6209720111022412
+          ],
+          "p_boot": 0.004,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0115
+        },
+        "compression_duration_bars": {
+          "mean_spearman": -0.053875483877306764,
+          "ci_95": [
+            -0.24634814899324084,
+            0.13274885890179525
+          ],
+          "p_boot": 0.593,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6494761904761904
+        },
+        "natr_percentile_55": {
+          "mean_spearman": 0.34734450900461605,
+          "ci_95": [
+            0.17370317377524966,
+            0.5032715086239928
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        },
+        "range_contraction_ratio": {
+          "mean_spearman": 0.008522817530102186,
+          "ci_95": [
+            -0.1622150793381939,
+            0.16301633117425043
+          ],
+          "p_boot": 0.91,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.91
+        },
+        "channel_tightness_to_atr": {
+          "mean_spearman": -0.3156760718743259,
+          "ci_95": [
+            -0.4634951962043345,
+            -0.15137674534120885
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.007666666666666666
+        },
+        "resistance_touch_count": {
+          "mean_spearman": -0.34653121597698394,
+          "ci_95": [
+            -0.5501105376544422,
+            -0.13904785529043293
+          ],
+          "p_boot": 0.003,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.009857142857142858
+        },
+        "pre_breakout_runup_5b": {
+          "mean_spearman": -0.26362663625987953,
+          "ci_95": [
+            -0.4526192807548244,
+            -0.07976157746275789
+          ],
+          "p_boot": 0.003,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.009857142857142858
+        },
+        "volume_trend_slope_10b": {
+          "mean_spearman": -0.11549922104834429,
+          "ci_95": [
+            -0.3205739359314355,
+            0.08687262110193297
+          ],
+          "p_boot": 0.283,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.34257894736842104
+        },
+        "volume_percentile_55": {
+          "mean_spearman": 0.17638971169195486,
+          "ci_95": [
+            -0.026345819305831217,
+            0.35858947964841
+          ],
+          "p_boot": 0.08,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.13142857142857142
+        },
+        "macro_btc_natr_percentile_55": {
+          "mean_spearman": 0.3364590146989768,
+          "ci_95": [
+            0.18250801432924735,
+            0.4770181940617056
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        }
+      },
+      "30": {
+        "channel_width_pct": {
+          "mean_spearman": 0.2882645420009163,
+          "ci_95": [
+            0.04862897815732192,
+            0.5269375582333783
+          ],
+          "p_boot": 0.022,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0506
+        },
+        "channel_width_change": {
+          "mean_spearman": 0.1950571583925924,
+          "ci_95": [
+            -0.037158458639919664,
+            0.40993744131100374
+          ],
+          "p_boot": 0.109,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.16713333333333333
+        },
+        "breakout_magnitude_pct": {
+          "mean_spearman": 0.14399955857439048,
+          "ci_95": [
+            -0.03754437111246465,
+            0.32910926947841
+          ],
+          "p_boot": 0.145,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.2084375
+        },
+        "breakout_close_position": {
+          "mean_spearman": 0.024559287825663093,
+          "ci_95": [
+            -0.15566267462131572,
+            0.21199063958282321
+          ],
+          "p_boot": 0.819,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.8562272727272727
+        },
+        "dist_to_ema200_pct": {
+          "mean_spearman": -0.06701634024747861,
+          "ci_95": [
+            -0.27891688272689225,
+            0.1651503143751008
+          ],
+          "p_boot": 0.585,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6407142857142857
+        },
+        "ema50_slope_5": {
+          "mean_spearman": -0.248635094955588,
+          "ci_95": [
+            -0.4380846671018885,
+            -0.05235814604727977
+          ],
+          "p_boot": 0.016,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.04088888888888889
+        },
+        "natr": {
+          "mean_spearman": 0.4198283360578016,
+          "ci_95": [
+            0.182841024917485,
+            0.6280263634684444
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.003833333333333333
+        },
+        "atr_expansion": {
+          "mean_spearman": 0.24971045164665862,
+          "ci_95": [
+            0.028393574685839293,
+            0.43968513353242594
+          ],
+          "p_boot": 0.028,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.058545454545454546
+        },
+        "vol_ratio": {
+          "mean_spearman": -0.13689047164291476,
+          "ci_95": [
+            -0.35796666517715514,
+            0.09665975923343598
+          ],
+          "p_boot": 0.251,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.33222222222222225
+        },
+        "breakout_volume_zscore": {
+          "mean_spearman": -0.13133946798061902,
+          "ci_95": [
+            -0.3555788344078327,
+            0.10065329897922405
+          ],
+          "p_boot": 0.26,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.33222222222222225
+        },
+        "asset_ret_24h": {
+          "mean_spearman": -0.3661970861712691,
+          "ci_95": [
+            -0.5843365201565154,
+            -0.1456612530009792
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0046
+        },
+        "asset_ret_7d": {
+          "mean_spearman": -0.23408617342953147,
+          "ci_95": [
+            -0.465296376060351,
+            0.02101235270314037
+          ],
+          "p_boot": 0.065,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.115
+        },
+        "btc_ret_24h": {
+          "mean_spearman": -0.2267404067797559,
+          "ci_95": [
+            -0.45009182820515753,
+            0.0055501703086502175
+          ],
+          "p_boot": 0.059,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.11308333333333333
+        },
+        "btc_natr": {
+          "mean_spearman": 0.40271609858819374,
+          "ci_95": [
+            0.16958708402758665,
+            0.6126748231049957
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        },
+        "compression_duration_bars": {
+          "mean_spearman": -0.053867671239529014,
+          "ci_95": [
+            -0.24671656661867658,
+            0.13202043256164925
+          ],
+          "p_boot": 0.585,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.6407142857142857
+        },
+        "natr_percentile_55": {
+          "mean_spearman": 0.3488403541514829,
+          "ci_95": [
+            0.164772813877579,
+            0.5092316411801676
+          ],
+          "p_boot": 0.001,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.0046
+        },
+        "range_contraction_ratio": {
+          "mean_spearman": 0.0048822307617536415,
+          "ci_95": [
+            -0.1645486460244792,
+            0.17070075601276496
+          ],
+          "p_boot": 0.947,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.947
+        },
+        "channel_tightness_to_atr": {
+          "mean_spearman": -0.31460505807388495,
+          "ci_95": [
+            -0.4679669958308047,
+            -0.1428400831813276
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        },
+        "resistance_touch_count": {
+          "mean_spearman": -0.34646370653394964,
+          "ci_95": [
+            -0.5534234540976636,
+            -0.14261889731310665
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.003833333333333333
+        },
+        "pre_breakout_runup_5b": {
+          "mean_spearman": -0.26019769925251746,
+          "ci_95": [
+            -0.44750438766746914,
+            -0.08781740094914536
+          ],
+          "p_boot": 0.002,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.00575
+        },
+        "volume_trend_slope_10b": {
+          "mean_spearman": -0.11747259752124473,
+          "ci_95": [
+            -0.326455174838809,
+            0.11198764147532703
+          ],
+          "p_boot": 0.289,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.34984210526315784
+        },
+        "volume_percentile_55": {
+          "mean_spearman": 0.17632958752135877,
+          "ci_95": [
+            -0.013514865836975759,
+            0.34804459936864857
+          ],
+          "p_boot": 0.074,
+          "crosses_zero": true,
+          "q_boot_fdr": 0.12157142857142857
+        },
+        "macro_btc_natr_percentile_55": {
+          "mean_spearman": 0.33585643133369286,
+          "ci_95": [
+            0.17498323007034566,
+            0.47253975171657175
+          ],
+          "p_boot": 0.0005,
+          "crosses_zero": false,
+          "q_boot_fdr": 0.003833333333333333
+        }
+      }
+    },
+    "feature_classification": {
+      "channel_width_pct": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "channel_width_change": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "breakout_magnitude_pct": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "breakout_close_position": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "dist_to_ema200_pct": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "ema50_slope_5": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "natr": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "atr_expansion": {
+        "category": "Moderately robust",
+        "non_zero_blocks_count": 3
+      },
+      "vol_ratio": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "breakout_volume_zscore": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "asset_ret_24h": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "asset_ret_7d": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "btc_ret_24h": {
+        "category": "Moderately robust",
+        "non_zero_blocks_count": 2
+      },
+      "btc_natr": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "compression_duration_bars": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "natr_percentile_55": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "range_contraction_ratio": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "channel_tightness_to_atr": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "resistance_touch_count": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "pre_breakout_runup_5b": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      },
+      "volume_trend_slope_10b": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "volume_percentile_55": {
+        "category": "Block-sensitive",
+        "non_zero_blocks_count": 0
+      },
+      "macro_btc_natr_percentile_55": {
+        "category": "Robust across all blocks",
+        "non_zero_blocks_count": 4
+      }
+    },
+    "classification_counts": {
+      "Robust across all blocks": 10,
+      "Moderately robust": 2,
+      "Block-sensitive": 11
+    },
+    "regime_difference_formalization": {
+      "status": "EXPLORATORY_EVIDENCE_ONLY",
+      "delta_mean_r": 0.7498312593703148,
+      "welch_t": 1.5860852390797948,
+      "p_value": 0.11711154917243866,
+      "hardcoded_veto_allowed": false
+    }
+  },
+  "embargo_sensitivity_experiments": {
+    "embargo_8d": {
+      "embargo_days": 8.0,
+      "splits_info": [
+        {
+          "fold": 1,
+          "val_start": "2022-01-20 20:00:00",
+          "val_end": "2022-04-30 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 5,
+          "train_size": 95,
+          "val_size": 25
+        },
+        {
+          "fold": 2,
+          "val_start": "2022-04-30 20:00:00",
+          "val_end": "2022-08-26 20:00:00",
+          "purged_count": 3,
+          "embargoed_count": 0,
+          "train_size": 97,
+          "val_size": 25
+        },
+        {
+          "fold": 3,
+          "val_start": "2022-09-06 16:00:00",
+          "val_end": "2023-02-13 08:00:00",
+          "purged_count": 1,
+          "embargoed_count": 0,
+          "train_size": 99,
+          "val_size": 25
+        },
+        {
+          "fold": 4,
+          "val_start": "2023-02-25 16:00:00",
+          "val_end": "2023-06-14 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 1,
+          "train_size": 99,
+          "val_size": 25
+        },
+        {
+          "fold": 5,
+          "val_start": "2023-06-14 20:00:00",
+          "val_end": "2023-12-18 08:00:00",
+          "purged_count": 2,
+          "embargoed_count": 0,
+          "train_size": 98,
+          "val_size": 25
+        }
+      ],
+      "model_a_control": {
+        "metrics": {
+          "mae": 1.4320652086176124,
+          "rmse": 2.1827568234999464,
+          "spearman_rho": -0.36656221198156674,
+          "spearman_p": 2.617479012494486e-05,
+          "pearson_r": -0.18170272453757397,
+          "r2_score": -0.03527886650253964
+        },
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "val_mae": 0.9854747981568188,
+            "val_rmse": 1.1528310060041513
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "val_mae": 2.0282109339760312,
+            "val_rmse": 2.898641828153261
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "val_mae": 1.1922492328589231,
+            "val_rmse": 1.5737781991345927
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "val_mae": 1.468098802584384,
+            "val_rmse": 2.8476582864229734
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "val_mae": 1.4862922755119035,
+            "val_rmse": 1.8721798631672393
+          }
+        ]
+      },
+      "model_b_elasticnet": {
+        "metrics": {
+          "mae": 1.4306444334892894,
+          "rmse": 2.176074343768341,
+          "spearman_rho": -0.2951250218914065,
+          "spearman_p": 0.0008341927112218014,
+          "pearson_r": -0.19141970106370051,
+          "r2_score": -0.028949586085272427
+        },
+        "jaccard_stability": 0.3,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 1.0149262315789473,
+            "val_rmse": 1.1762997518006222
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 2.0467696907216495,
+            "val_rmse": 2.88111913339556
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.3,
+            "non_zero_count": 1,
+            "val_mae": 1.1814041841293443,
+            "val_rmse": 1.5646738345805102
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.1,
+            "non_zero_count": 10,
+            "val_mae": 1.4928718977512003,
+            "val_rmse": 2.8542102376614675
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.4172501632653058,
+            "val_rmse": 1.8431627415227025
+          }
+        ],
+        "selected_features_by_fold": [
+          [],
+          [],
+          [
+            "resistance_touch_count"
+          ],
+          [
+            "channel_width_change",
+            "pre_breakout_runup_5b",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "compression_duration_bars",
+            "breakout_close_position"
+          ],
+          []
+        ]
+      },
+      "model_c_reduced_ridge": {
+        "metrics": {
+          "mae": 1.4295892277546718,
+          "rmse": 2.1797836101366594,
+          "spearman_rho": -0.3640675883256528,
+          "spearman_p": 2.9973629071432223e-05,
+          "pearson_r": -0.20581396563113957,
+          "r2_score": -0.03246040452134347
+        },
+        "jaccard_stability": 0.696547619047619,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "selected_features_count": 13,
+            "selected_features": [
+              "natr",
+              "resistance_touch_count",
+              "btc_natr",
+              "asset_ret_24h",
+              "natr_percentile_55",
+              "ema50_slope_5",
+              "macro_btc_natr_percentile_55",
+              "pre_breakout_runup_5b",
+              "channel_tightness_to_atr",
+              "asset_ret_7d",
+              "atr_expansion",
+              "btc_ret_24h",
+              "breakout_magnitude_pct"
+            ],
+            "val_mae": 1.0043418970146645,
+            "val_rmse": 1.166793169750715
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "natr",
+              "btc_natr",
+              "natr_percentile_55",
+              "atr_expansion",
+              "macro_btc_natr_percentile_55",
+              "channel_tightness_to_atr",
+              "resistance_touch_count",
+              "asset_ret_24h",
+              "asset_ret_7d",
+              "btc_ret_24h",
+              "volume_percentile_55",
+              "ema50_slope_5",
+              "channel_width_change",
+              "pre_breakout_runup_5b",
+              "breakout_magnitude_pct"
+            ],
+            "val_mae": 2.0383880832998984,
+            "val_rmse": 2.894309643893722
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "selected_features_count": 11,
+            "selected_features": [
+              "btc_natr",
+              "natr",
+              "macro_btc_natr_percentile_55",
+              "resistance_touch_count",
+              "channel_tightness_to_atr",
+              "asset_ret_24h",
+              "asset_ret_7d",
+              "atr_expansion",
+              "btc_ret_24h",
+              "vol_ratio",
+              "ema50_slope_5"
+            ],
+            "val_mae": 1.1787348728351186,
+            "val_rmse": 1.5647630353137119
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "natr_percentile_55",
+              "natr",
+              "asset_ret_24h",
+              "btc_natr",
+              "macro_btc_natr_percentile_55",
+              "resistance_touch_count",
+              "channel_tightness_to_atr",
+              "atr_expansion",
+              "btc_ret_24h",
+              "volume_percentile_55",
+              "channel_width_change",
+              "asset_ret_7d",
+              "breakout_magnitude_pct",
+              "pre_breakout_runup_5b",
+              "ema50_slope_5"
+            ],
+            "val_mae": 1.4662659061142702,
+            "val_rmse": 2.8484489882261146
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "selected_features_count": 10,
+            "selected_features": [
+              "natr",
+              "channel_tightness_to_atr",
+              "btc_natr",
+              "asset_ret_24h",
+              "macro_btc_natr_percentile_55",
+              "natr_percentile_55",
+              "atr_expansion",
+              "breakout_magnitude_pct",
+              "compression_duration_bars",
+              "resistance_touch_count"
+            ],
+            "val_mae": 1.4602153795094068,
+            "val_rmse": 1.8592211606418316
+          }
+        ],
+        "selected_features_by_fold": [
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "natr",
+            "resistance_touch_count",
+            "asset_ret_7d",
+            "vol_ratio",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "natr",
+            "resistance_touch_count",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "macro_btc_natr_percentile_55",
+            "compression_duration_bars"
+          ]
+        ]
+      },
+      "baseline_dev": {
+        "trades": 125,
+        "win_rate": 0.312,
+        "mean_r": 0.09822319999999998,
+        "net_pnl": 89.58779999999999
+      },
+      "strategy_evaluation": {
+        "theta_0.0": {
+          "Model_A": {
+            "trades": 80,
+            "win_rate": 0.3,
+            "mean_r": -0.03235000000000001,
+            "net_pnl": -63.4829,
+            "avoided_loss_trades": 30,
+            "foregone_win_trades": 15
+          },
+          "Model_B": {
+            "trades": 92,
+            "win_rate": 0.2826086956521739,
+            "mean_r": -0.2308760869565217,
+            "net_pnl": -176.0053,
+            "avoided_loss_trades": 20,
+            "foregone_win_trades": 13
+          },
+          "Model_C": {
+            "trades": 90,
+            "win_rate": 0.28888888888888886,
+            "mean_r": -0.06729444444444443,
+            "net_pnl": -98.36270000000002,
+            "avoided_loss_trades": 22,
+            "foregone_win_trades": 13
+          }
+        },
+        "theta_0.1": {
+          "Model_A": {
+            "trades": 53,
+            "win_rate": 0.18867924528301888,
+            "mean_r": -0.3795207547169811,
+            "net_pnl": -177.4382,
+            "avoided_loss_trades": 43,
+            "foregone_win_trades": 29
+          },
+          "Model_B": {
+            "trades": 47,
+            "win_rate": 0.19148936170212766,
+            "mean_r": -0.37515319148936166,
+            "net_pnl": -155.6963,
+            "avoided_loss_trades": 48,
+            "foregone_win_trades": 30
+          },
+          "Model_C": {
+            "trades": 52,
+            "win_rate": 0.19230769230769232,
+            "mean_r": -0.3944038461538461,
+            "net_pnl": -179.83249999999995,
+            "avoided_loss_trades": 44,
+            "foregone_win_trades": 29
+          }
+        },
+        "theta_0.2": {
+          "Model_A": {
+            "trades": 29,
+            "win_rate": 0.20689655172413793,
+            "mean_r": -0.30811724137931035,
+            "net_pnl": -71.8611,
+            "avoided_loss_trades": 63,
+            "foregone_win_trades": 33
+          },
+          "Model_B": {
+            "trades": 11,
+            "win_rate": 0.18181818181818182,
+            "mean_r": -0.5790181818181818,
+            "net_pnl": -51.1392,
+            "avoided_loss_trades": 77,
+            "foregone_win_trades": 37
+          },
+          "Model_C": {
+            "trades": 23,
+            "win_rate": 0.17391304347826086,
+            "mean_r": -0.4698652173913043,
+            "net_pnl": -67.77970000000002,
+            "avoided_loss_trades": 67,
+            "foregone_win_trades": 35
+          }
+        },
+        "theta_0.356025": {
+          "Model_A": {
+            "trades": 5,
+            "win_rate": 0.2,
+            "mean_r": 0.19660000000000005,
+            "net_pnl": 2.8235000000000015,
+            "avoided_loss_trades": 82,
+            "foregone_win_trades": 38
+          },
+          "Model_B": {
+            "trades": 2,
+            "win_rate": 0.5,
+            "mean_r": 0.61935,
+            "net_pnl": 12.479999999999999,
+            "avoided_loss_trades": 85,
+            "foregone_win_trades": 38
+          },
+          "Model_C": {
+            "trades": 3,
+            "win_rate": 0.3333333333333333,
+            "mean_r": 1.0679333333333334,
+            "net_pnl": 12.156,
+            "avoided_loss_trades": 84,
+            "foregone_win_trades": 38
+          }
+        }
+      }
+    },
+    "embargo_14d": {
+      "embargo_days": 14.0,
+      "splits_info": [
+        {
+          "fold": 1,
+          "val_start": "2022-01-20 20:00:00",
+          "val_end": "2022-04-30 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 5,
+          "train_size": 95,
+          "val_size": 25
+        },
+        {
+          "fold": 2,
+          "val_start": "2022-04-30 20:00:00",
+          "val_end": "2022-08-26 20:00:00",
+          "purged_count": 3,
+          "embargoed_count": 1,
+          "train_size": 96,
+          "val_size": 25
+        },
+        {
+          "fold": 3,
+          "val_start": "2022-09-06 16:00:00",
+          "val_end": "2023-02-13 08:00:00",
+          "purged_count": 1,
+          "embargoed_count": 1,
+          "train_size": 98,
+          "val_size": 25
+        },
+        {
+          "fold": 4,
+          "val_start": "2023-02-25 16:00:00",
+          "val_end": "2023-06-14 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 2,
+          "train_size": 98,
+          "val_size": 25
+        },
+        {
+          "fold": 5,
+          "val_start": "2023-06-14 20:00:00",
+          "val_end": "2023-12-18 08:00:00",
+          "purged_count": 2,
+          "embargoed_count": 0,
+          "train_size": 98,
+          "val_size": 25
+        }
+      ],
+      "model_a_control": {
+        "metrics": {
+          "mae": 1.4343688301430786,
+          "rmse": 2.181767092715612,
+          "spearman_rho": -0.3660522273425499,
+          "spearman_p": 2.691255740120598e-05,
+          "pearson_r": -0.17832964039657856,
+          "r2_score": -0.03434022317791108
+        },
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "val_mae": 0.9854747981568188,
+            "val_rmse": 1.1528310060041513
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "val_mae": 2.028520988631554,
+            "val_rmse": 2.8943530417809513
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "val_mae": 1.1960236851940031,
+            "val_rmse": 1.5740527093318069
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "val_mae": 1.4755324032211135,
+            "val_rmse": 2.848076544548753
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "val_mae": 1.4862922755119035,
+            "val_rmse": 1.8721798631672393
+          }
+        ]
+      },
+      "model_b_elasticnet": {
+        "metrics": {
+          "mae": 1.425284875397422,
+          "rmse": 2.1668781684375347,
+          "spearman_rho": -0.367787957343386,
+          "spearman_p": 2.4478527772136935e-05,
+          "pearson_r": -0.18159943224503058,
+          "r2_score": -0.02027120008324168
+        },
+        "jaccard_stability": 1.0,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 1.0149262315789473,
+            "val_rmse": 1.1762997518006222
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 2.0479271249999997,
+            "val_rmse": 2.877422693720285
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 1.1791207346938777,
+            "val_rmse": 1.5595713450148474
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.4672001224489797,
+            "val_rmse": 2.825606279704307
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.4172501632653058,
+            "val_rmse": 1.8431627415227025
+          }
+        ],
+        "selected_features_by_fold": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      "model_c_reduced_ridge": {
+        "metrics": {
+          "mae": 1.4321506106377828,
+          "rmse": 2.1787733132345632,
+          "spearman_rho": -0.3677235023041474,
+          "spearman_p": 2.45650883999632e-05,
+          "pearson_r": -0.20183349006010287,
+          "r2_score": -0.03150356659049858
+        },
+        "jaccard_stability": 0.696547619047619,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "selected_features_count": 13,
+            "selected_features": [
+              "natr",
+              "resistance_touch_count",
+              "btc_natr",
+              "asset_ret_24h",
+              "natr_percentile_55",
+              "ema50_slope_5",
+              "macro_btc_natr_percentile_55",
+              "pre_breakout_runup_5b",
+              "channel_tightness_to_atr",
+              "asset_ret_7d",
+              "atr_expansion",
+              "btc_ret_24h",
+              "breakout_magnitude_pct"
+            ],
+            "val_mae": 1.0043418970146645,
+            "val_rmse": 1.166793169750715
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "natr",
+              "btc_natr",
+              "atr_expansion",
+              "natr_percentile_55",
+              "macro_btc_natr_percentile_55",
+              "channel_tightness_to_atr",
+              "resistance_touch_count",
+              "asset_ret_24h",
+              "asset_ret_7d",
+              "btc_ret_24h",
+              "volume_percentile_55",
+              "ema50_slope_5",
+              "channel_width_change",
+              "pre_breakout_runup_5b",
+              "breakout_magnitude_pct"
+            ],
+            "val_mae": 2.03869596597419,
+            "val_rmse": 2.8900304913207924
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "selected_features_count": 11,
+            "selected_features": [
+              "btc_natr",
+              "natr",
+              "macro_btc_natr_percentile_55",
+              "resistance_touch_count",
+              "channel_tightness_to_atr",
+              "asset_ret_24h",
+              "asset_ret_7d",
+              "atr_expansion",
+              "btc_ret_24h",
+              "vol_ratio",
+              "ema50_slope_5"
+            ],
+            "val_mae": 1.1839693399258129,
+            "val_rmse": 1.565108144552501
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "natr_percentile_55",
+              "natr",
+              "asset_ret_24h",
+              "macro_btc_natr_percentile_55",
+              "btc_natr",
+              "resistance_touch_count",
+              "channel_tightness_to_atr",
+              "atr_expansion",
+              "btc_ret_24h",
+              "channel_width_change",
+              "volume_percentile_55",
+              "asset_ret_7d",
+              "breakout_magnitude_pct",
+              "pre_breakout_runup_5b",
+              "ema50_slope_5"
+            ],
+            "val_mae": 1.4735304707648402,
+            "val_rmse": 2.848739437409437
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "selected_features_count": 10,
+            "selected_features": [
+              "natr",
+              "channel_tightness_to_atr",
+              "btc_natr",
+              "asset_ret_24h",
+              "macro_btc_natr_percentile_55",
+              "natr_percentile_55",
+              "atr_expansion",
+              "breakout_magnitude_pct",
+              "compression_duration_bars",
+              "resistance_touch_count"
+            ],
+            "val_mae": 1.4602153795094068,
+            "val_rmse": 1.8592211606418316
+          }
+        ],
+        "selected_features_by_fold": [
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "natr",
+            "resistance_touch_count",
+            "asset_ret_7d",
+            "vol_ratio",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "natr",
+            "resistance_touch_count",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "macro_btc_natr_percentile_55",
+            "compression_duration_bars"
+          ]
+        ]
+      },
+      "baseline_dev": {
+        "trades": 125,
+        "win_rate": 0.312,
+        "mean_r": 0.09822319999999998,
+        "net_pnl": 89.58779999999999
+      },
+      "strategy_evaluation": {
+        "theta_0.0": {
+          "Model_A": {
+            "trades": 83,
+            "win_rate": 0.30120481927710846,
+            "mean_r": -0.040490361445783135,
+            "net_pnl": -69.97270000000003,
+            "avoided_loss_trades": 28,
+            "foregone_win_trades": 14
+          },
+          "Model_B": {
+            "trades": 100,
+            "win_rate": 0.28,
+            "mean_r": -0.12762499999999996,
+            "net_pnl": -158.63309999999998,
+            "avoided_loss_trades": 14,
+            "foregone_win_trades": 11
+          },
+          "Model_C": {
+            "trades": 91,
+            "win_rate": 0.2857142857142857,
+            "mean_r": -0.07813516483516482,
+            "net_pnl": -106.97410000000004,
+            "avoided_loss_trades": 21,
+            "foregone_win_trades": 13
+          }
+        },
+        "theta_0.1": {
+          "Model_A": {
+            "trades": 55,
+            "win_rate": 0.2,
+            "mean_r": -0.3785890909090909,
+            "net_pnl": -181.79610000000002,
+            "avoided_loss_trades": 42,
+            "foregone_win_trades": 28
+          },
+          "Model_B": {
+            "trades": 75,
+            "win_rate": 0.25333333333333335,
+            "mean_r": -0.10891066666666667,
+            "net_pnl": -124.09760000000003,
+            "avoided_loss_trades": 30,
+            "foregone_win_trades": 20
+          },
+          "Model_C": {
+            "trades": 54,
+            "win_rate": 0.2037037037037037,
+            "mean_r": -0.3661203703703703,
+            "net_pnl": -171.87419999999997,
+            "avoided_loss_trades": 43,
+            "foregone_win_trades": 28
+          }
+        },
+        "theta_0.2": {
+          "Model_A": {
+            "trades": 30,
+            "win_rate": 0.2,
+            "mean_r": -0.3327866666666666,
+            "net_pnl": -81.949,
+            "avoided_loss_trades": 62,
+            "foregone_win_trades": 33
+          },
+          "Model_B": {
+            "trades": 0,
+            "win_rate": 0.0,
+            "mean_r": 0.0,
+            "net_pnl": 0.0,
+            "avoided_loss_trades": 86,
+            "foregone_win_trades": 39
+          },
+          "Model_C": {
+            "trades": 23,
+            "win_rate": 0.17391304347826086,
+            "mean_r": -0.4698652173913043,
+            "net_pnl": -67.77970000000002,
+            "avoided_loss_trades": 67,
+            "foregone_win_trades": 35
+          }
+        },
+        "theta_0.356025": {
+          "Model_A": {
+            "trades": 5,
+            "win_rate": 0.2,
+            "mean_r": 0.19660000000000005,
+            "net_pnl": 2.8235000000000015,
+            "avoided_loss_trades": 82,
+            "foregone_win_trades": 38
+          },
+          "Model_B": {
+            "trades": 0,
+            "win_rate": 0.0,
+            "mean_r": 0.0,
+            "net_pnl": 0.0,
+            "avoided_loss_trades": 86,
+            "foregone_win_trades": 39
+          },
+          "Model_C": {
+            "trades": 3,
+            "win_rate": 0.3333333333333333,
+            "mean_r": 1.0679333333333334,
+            "net_pnl": 12.156,
+            "avoided_loss_trades": 84,
+            "foregone_win_trades": 38
+          }
+        }
+      }
+    },
+    "embargo_30d": {
+      "embargo_days": 30.0,
+      "splits_info": [
+        {
+          "fold": 1,
+          "val_start": "2022-01-20 20:00:00",
+          "val_end": "2022-04-30 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 7,
+          "train_size": 93,
+          "val_size": 25
+        },
+        {
+          "fold": 2,
+          "val_start": "2022-04-30 20:00:00",
+          "val_end": "2022-08-26 20:00:00",
+          "purged_count": 3,
+          "embargoed_count": 5,
+          "train_size": 92,
+          "val_size": 25
+        },
+        {
+          "fold": 3,
+          "val_start": "2022-09-06 16:00:00",
+          "val_end": "2023-02-13 08:00:00",
+          "purged_count": 1,
+          "embargoed_count": 6,
+          "train_size": 93,
+          "val_size": 25
+        },
+        {
+          "fold": 4,
+          "val_start": "2023-02-25 16:00:00",
+          "val_end": "2023-06-14 20:00:00",
+          "purged_count": 0,
+          "embargoed_count": 2,
+          "train_size": 98,
+          "val_size": 25
+        },
+        {
+          "fold": 5,
+          "val_start": "2023-06-14 20:00:00",
+          "val_end": "2023-12-18 08:00:00",
+          "purged_count": 2,
+          "embargoed_count": 0,
+          "train_size": 98,
+          "val_size": 25
+        }
+      ],
+      "model_a_control": {
+        "metrics": {
+          "mae": 1.4389053749929885,
+          "rmse": 2.179844980166069,
+          "spearman_rho": -0.3648233486943164,
+          "spearman_p": 2.877132713314866e-05,
+          "pearson_r": -0.17813619906397246,
+          "r2_score": -0.03251854150067435
+        },
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "val_mae": 0.9891988556643365,
+            "val_rmse": 1.1531910311489355
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "val_mae": 2.03337411177526,
+            "val_rmse": 2.884229110824639
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "val_mae": 1.2101292287923282,
+            "val_rmse": 1.5790491208533488
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "val_mae": 1.4755324032211135,
+            "val_rmse": 2.848076544548753
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "val_mae": 1.4862922755119035,
+            "val_rmse": 1.8721798631672393
+          }
+        ]
+      },
+      "model_b_elasticnet": {
+        "metrics": {
+          "mae": 1.4288220793962467,
+          "rmse": 2.1642858690054094,
+          "spearman_rho": -0.367787957343386,
+          "spearman_p": 2.4478527772136935e-05,
+          "pearson_r": -0.17864897381939526,
+          "r2_score": -0.01783150002396483
+        },
+        "jaccard_stability": 1.0,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 1.0188166881720429,
+            "val_rmse": 1.1787718797933353
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.7,
+            "non_zero_count": 0,
+            "val_mae": 2.051650347826087,
+            "val_rmse": 2.8657198692308596
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.1891930752688171,
+            "val_rmse": 1.5612537784564522
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.4672001224489797,
+            "val_rmse": 2.825606279704307
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1.0,
+            "best_l1_ratio": 0.9,
+            "non_zero_count": 0,
+            "val_mae": 1.4172501632653058,
+            "val_rmse": 1.8431627415227025
+          }
+        ],
+        "selected_features_by_fold": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      "model_c_reduced_ridge": {
+        "metrics": {
+          "mae": 1.4363026720344183,
+          "rmse": 2.176511306325019,
+          "spearman_rho": -0.36286328725038397,
+          "spearman_p": 3.198739071371229e-05,
+          "pearson_r": -0.2003225821035642,
+          "r2_score": -0.029362860185866424
+        },
+        "jaccard_stability": 0.7172023809523809,
+        "fold_details": [
+          {
+            "fold": 1,
+            "best_alpha": 1000.0,
+            "selected_features_count": 13,
+            "selected_features": [
+              "natr",
+              "resistance_touch_count",
+              "btc_natr",
+              "asset_ret_24h",
+              "natr_percentile_55",
+              "macro_btc_natr_percentile_55",
+              "ema50_slope_5",
+              "pre_breakout_runup_5b",
+              "channel_tightness_to_atr",
+              "asset_ret_7d",
+              "atr_expansion",
+              "btc_ret_24h",
+              "breakout_magnitude_pct"
+            ],
+            "val_mae": 1.0082464556118766,
+            "val_rmse": 1.1681882259031227
+          },
+          {
+            "fold": 2,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "atr_expansion",
+              "btc_natr",
+              "natr",
+              "natr_percentile_55",
+              "macro_btc_natr_percentile_55",
+              "channel_tightness_to_atr",
+              "resistance_touch_count",
+              "asset_ret_24h",
+              "asset_ret_7d",
+              "btc_ret_24h",
+              "volume_percentile_55",
+              "channel_width_change",
+              "ema50_slope_5",
+              "breakout_magnitude_pct",
+              "pre_breakout_runup_5b"
+            ],
+            "val_mae": 2.0435713406585934,
+            "val_rmse": 2.8804428519020426
+          },
+          {
+            "fold": 3,
+            "best_alpha": 1000.0,
+            "selected_features_count": 13,
+            "selected_features": [
+              "btc_natr",
+              "natr",
+              "macro_btc_natr_percentile_55",
+              "channel_tightness_to_atr",
+              "resistance_touch_count",
+              "asset_ret_7d",
+              "asset_ret_24h",
+              "atr_expansion",
+              "vol_ratio",
+              "btc_ret_24h",
+              "volume_percentile_55",
+              "ema50_slope_5",
+              "pre_breakout_runup_5b"
+            ],
+            "val_mae": 1.1959497136273747,
+            "val_rmse": 1.5660053870152397
+          },
+          {
+            "fold": 4,
+            "best_alpha": 1000.0,
+            "selected_features_count": 15,
+            "selected_features": [
+              "natr_percentile_55",
+              "natr",
+              "asset_ret_24h",
+              "macro_btc_natr_percentile_55",
+              "btc_natr",
+              "resistance_touch_count",
+              "channel_tightness_to_atr",
+              "atr_expansion",
+              "btc_ret_24h",
+              "channel_width_change",
+              "volume_percentile_55",
+              "asset_ret_7d",
+              "breakout_magnitude_pct",
+              "pre_breakout_runup_5b",
+              "ema50_slope_5"
+            ],
+            "val_mae": 1.4735304707648402,
+            "val_rmse": 2.848739437409437
+          },
+          {
+            "fold": 5,
+            "best_alpha": 1000.0,
+            "selected_features_count": 10,
+            "selected_features": [
+              "natr",
+              "channel_tightness_to_atr",
+              "btc_natr",
+              "asset_ret_24h",
+              "macro_btc_natr_percentile_55",
+              "natr_percentile_55",
+              "atr_expansion",
+              "breakout_magnitude_pct",
+              "compression_duration_bars",
+              "resistance_touch_count"
+            ],
+            "val_mae": 1.4602153795094068,
+            "val_rmse": 1.8592211606418316
+          }
+        ],
+        "selected_features_by_fold": [
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "vol_ratio",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "channel_width_change",
+            "asset_ret_24h",
+            "pre_breakout_runup_5b",
+            "natr",
+            "resistance_touch_count",
+            "ema50_slope_5",
+            "asset_ret_7d",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "volume_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "btc_ret_24h"
+          ],
+          [
+            "btc_natr",
+            "asset_ret_24h",
+            "natr",
+            "resistance_touch_count",
+            "natr_percentile_55",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "macro_btc_natr_percentile_55",
+            "compression_duration_bars"
+          ]
+        ]
+      },
+      "baseline_dev": {
+        "trades": 125,
+        "win_rate": 0.312,
+        "mean_r": 0.09822319999999998,
+        "net_pnl": 89.58779999999999
+      },
+      "strategy_evaluation": {
+        "theta_0.0": {
+          "Model_A": {
+            "trades": 87,
+            "win_rate": 0.2988505747126437,
+            "mean_r": -0.047831034482758626,
+            "net_pnl": -78.02300000000004,
+            "avoided_loss_trades": 25,
+            "foregone_win_trades": 13
+          },
+          "Model_B": {
+            "trades": 100,
+            "win_rate": 0.28,
+            "mean_r": -0.12762499999999996,
+            "net_pnl": -158.63309999999998,
+            "avoided_loss_trades": 14,
+            "foregone_win_trades": 11
+          },
+          "Model_C": {
+            "trades": 94,
+            "win_rate": 0.2872340425531915,
+            "mean_r": -0.09404361702127656,
+            "net_pnl": -122.94830000000002,
+            "avoided_loss_trades": 19,
+            "foregone_win_trades": 12
+          }
+        },
+        "theta_0.1": {
+          "Model_A": {
+            "trades": 57,
+            "win_rate": 0.19298245614035087,
+            "mean_r": -0.39280175438596493,
+            "net_pnl": -194.21589999999998,
+            "avoided_loss_trades": 40,
+            "foregone_win_trades": 28
+          },
+          "Model_B": {
+            "trades": 75,
+            "win_rate": 0.25333333333333335,
+            "mean_r": -0.10891066666666667,
+            "net_pnl": -124.09760000000003,
+            "avoided_loss_trades": 30,
+            "foregone_win_trades": 20
+          },
+          "Model_C": {
+            "trades": 57,
+            "win_rate": 0.21052631578947367,
+            "mean_r": -0.2921807017543859,
+            "net_pnl": -140.7166,
+            "avoided_loss_trades": 41,
+            "foregone_win_trades": 27
+          }
+        },
+        "theta_0.2": {
+          "Model_A": {
+            "trades": 33,
+            "win_rate": 0.18181818181818182,
+            "mean_r": -0.37989696969696973,
+            "net_pnl": -104.1703,
+            "avoided_loss_trades": 59,
+            "foregone_win_trades": 33
+          },
+          "Model_B": {
+            "trades": 0,
+            "win_rate": 0.0,
+            "mean_r": 0.0,
+            "net_pnl": 0.0,
+            "avoided_loss_trades": 86,
+            "foregone_win_trades": 39
+          },
+          "Model_C": {
+            "trades": 27,
+            "win_rate": 0.14814814814814814,
+            "mean_r": -0.5381037037037036,
+            "net_pnl": -99.0463,
+            "avoided_loss_trades": 63,
+            "foregone_win_trades": 35
+          }
+        },
+        "theta_0.356025": {
+          "Model_A": {
+            "trades": 5,
+            "win_rate": 0.2,
+            "mean_r": 0.19660000000000005,
+            "net_pnl": 2.8235000000000015,
+            "avoided_loss_trades": 82,
+            "foregone_win_trades": 38
+          },
+          "Model_B": {
+            "trades": 0,
+            "win_rate": 0.0,
+            "mean_r": 0.0,
+            "net_pnl": 0.0,
+            "avoided_loss_trades": 86,
+            "foregone_win_trades": 39
+          },
+          "Model_C": {
+            "trades": 3,
+            "win_rate": 0.3333333333333333,
+            "mean_r": 1.0679333333333334,
+            "net_pnl": 12.156,
+            "avoided_loss_trades": 84,
+            "foregone_win_trades": 38
+          }
+        }
+      }
+    }
+  },
+  "primary_benchmark_14d": {
+    "embargo_days": 14.0,
+    "splits_info": [
+      {
+        "fold": 1,
+        "val_start": "2022-01-20 20:00:00",
+        "val_end": "2022-04-30 20:00:00",
+        "purged_count": 0,
+        "embargoed_count": 5,
+        "train_size": 95,
+        "val_size": 25
+      },
+      {
+        "fold": 2,
+        "val_start": "2022-04-30 20:00:00",
+        "val_end": "2022-08-26 20:00:00",
+        "purged_count": 3,
+        "embargoed_count": 1,
+        "train_size": 96,
+        "val_size": 25
+      },
+      {
+        "fold": 3,
+        "val_start": "2022-09-06 16:00:00",
+        "val_end": "2023-02-13 08:00:00",
+        "purged_count": 1,
+        "embargoed_count": 1,
+        "train_size": 98,
+        "val_size": 25
+      },
+      {
+        "fold": 4,
+        "val_start": "2023-02-25 16:00:00",
+        "val_end": "2023-06-14 20:00:00",
+        "purged_count": 0,
+        "embargoed_count": 2,
+        "train_size": 98,
+        "val_size": 25
+      },
+      {
+        "fold": 5,
+        "val_start": "2023-06-14 20:00:00",
+        "val_end": "2023-12-18 08:00:00",
+        "purged_count": 2,
+        "embargoed_count": 0,
+        "train_size": 98,
+        "val_size": 25
+      }
+    ],
+    "model_a_control": {
+      "metrics": {
+        "mae": 1.4343688301430786,
+        "rmse": 2.181767092715612,
+        "spearman_rho": -0.3660522273425499,
+        "spearman_p": 2.691255740120598e-05,
+        "pearson_r": -0.17832964039657856,
+        "r2_score": -0.03434022317791108
+      },
+      "fold_details": [
+        {
+          "fold": 1,
+          "best_alpha": 1000.0,
+          "val_mae": 0.9854747981568188,
+          "val_rmse": 1.1528310060041513
+        },
+        {
+          "fold": 2,
+          "best_alpha": 1000.0,
+          "val_mae": 2.028520988631554,
+          "val_rmse": 2.8943530417809513
+        },
+        {
+          "fold": 3,
+          "best_alpha": 1000.0,
+          "val_mae": 1.1960236851940031,
+          "val_rmse": 1.5740527093318069
+        },
+        {
+          "fold": 4,
+          "best_alpha": 1000.0,
+          "val_mae": 1.4755324032211135,
+          "val_rmse": 2.848076544548753
+        },
+        {
+          "fold": 5,
+          "best_alpha": 1000.0,
+          "val_mae": 1.4862922755119035,
+          "val_rmse": 1.8721798631672393
+        }
+      ]
+    },
+    "model_b_elasticnet": {
+      "metrics": {
+        "mae": 1.425284875397422,
+        "rmse": 2.1668781684375347,
+        "spearman_rho": -0.367787957343386,
+        "spearman_p": 2.4478527772136935e-05,
+        "pearson_r": -0.18159943224503058,
+        "r2_score": -0.02027120008324168
+      },
+      "jaccard_stability": 1.0,
+      "fold_details": [
+        {
+          "fold": 1,
+          "best_alpha": 1.0,
+          "best_l1_ratio": 0.7,
+          "non_zero_count": 0,
+          "val_mae": 1.0149262315789473,
+          "val_rmse": 1.1762997518006222
+        },
+        {
+          "fold": 2,
+          "best_alpha": 1.0,
+          "best_l1_ratio": 0.7,
+          "non_zero_count": 0,
+          "val_mae": 2.0479271249999997,
+          "val_rmse": 2.877422693720285
+        },
+        {
+          "fold": 3,
+          "best_alpha": 1.0,
+          "best_l1_ratio": 0.7,
+          "non_zero_count": 0,
+          "val_mae": 1.1791207346938777,
+          "val_rmse": 1.5595713450148474
+        },
+        {
+          "fold": 4,
+          "best_alpha": 1.0,
+          "best_l1_ratio": 0.9,
+          "non_zero_count": 0,
+          "val_mae": 1.4672001224489797,
+          "val_rmse": 2.825606279704307
+        },
+        {
+          "fold": 5,
+          "best_alpha": 1.0,
+          "best_l1_ratio": 0.9,
+          "non_zero_count": 0,
+          "val_mae": 1.4172501632653058,
+          "val_rmse": 1.8431627415227025
+        }
+      ],
+      "selected_features_by_fold": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    "model_c_reduced_ridge": {
+      "metrics": {
+        "mae": 1.4321506106377828,
+        "rmse": 2.1787733132345632,
+        "spearman_rho": -0.3677235023041474,
+        "spearman_p": 2.45650883999632e-05,
+        "pearson_r": -0.20183349006010287,
+        "r2_score": -0.03150356659049858
+      },
+      "jaccard_stability": 0.696547619047619,
+      "fold_details": [
+        {
+          "fold": 1,
+          "best_alpha": 1000.0,
+          "selected_features_count": 13,
+          "selected_features": [
+            "natr",
+            "resistance_touch_count",
+            "btc_natr",
+            "asset_ret_24h",
+            "natr_percentile_55",
+            "ema50_slope_5",
+            "macro_btc_natr_percentile_55",
+            "pre_breakout_runup_5b",
+            "channel_tightness_to_atr",
+            "asset_ret_7d",
+            "atr_expansion",
+            "btc_ret_24h",
+            "breakout_magnitude_pct"
+          ],
+          "val_mae": 1.0043418970146645,
+          "val_rmse": 1.166793169750715
+        },
+        {
+          "fold": 2,
+          "best_alpha": 1000.0,
+          "selected_features_count": 15,
+          "selected_features": [
+            "natr",
+            "btc_natr",
+            "atr_expansion",
+            "natr_percentile_55",
+            "macro_btc_natr_percentile_55",
+            "channel_tightness_to_atr",
+            "resistance_touch_count",
+            "asset_ret_24h",
+            "asset_ret_7d",
+            "btc_ret_24h",
+            "volume_percentile_55",
+            "ema50_slope_5",
+            "channel_width_change",
+            "pre_breakout_runup_5b",
+            "breakout_magnitude_pct"
+          ],
+          "val_mae": 2.03869596597419,
+          "val_rmse": 2.8900304913207924
+        },
+        {
+          "fold": 3,
+          "best_alpha": 1000.0,
+          "selected_features_count": 11,
+          "selected_features": [
+            "btc_natr",
+            "natr",
+            "macro_btc_natr_percentile_55",
+            "resistance_touch_count",
+            "channel_tightness_to_atr",
+            "asset_ret_24h",
+            "asset_ret_7d",
+            "atr_expansion",
+            "btc_ret_24h",
+            "vol_ratio",
+            "ema50_slope_5"
+          ],
+          "val_mae": 1.1839693399258129,
+          "val_rmse": 1.565108144552501
+        },
+        {
+          "fold": 4,
+          "best_alpha": 1000.0,
+          "selected_features_count": 15,
+          "selected_features": [
+            "natr_percentile_55",
+            "natr",
+            "asset_ret_24h",
+            "macro_btc_natr_percentile_55",
+            "btc_natr",
+            "resistance_touch_count",
+            "channel_tightness_to_atr",
+            "atr_expansion",
+            "btc_ret_24h",
+            "channel_width_change",
+            "volume_percentile_55",
+            "asset_ret_7d",
+            "breakout_magnitude_pct",
+            "pre_breakout_runup_5b",
+            "ema50_slope_5"
+          ],
+          "val_mae": 1.4735304707648402,
+          "val_rmse": 2.848739437409437
+        },
+        {
+          "fold": 5,
+          "best_alpha": 1000.0,
+          "selected_features_count": 10,
+          "selected_features": [
+            "natr",
+            "channel_tightness_to_atr",
+            "btc_natr",
+            "asset_ret_24h",
+            "macro_btc_natr_percentile_55",
+            "natr_percentile_55",
+            "atr_expansion",
+            "breakout_magnitude_pct",
+            "compression_duration_bars",
+            "resistance_touch_count"
+          ],
+          "val_mae": 1.4602153795094068,
+          "val_rmse": 1.8592211606418316
+        }
+      ],
+      "selected_features_by_fold": [
+        [
+          "btc_natr",
+          "asset_ret_24h",
+          "pre_breakout_runup_5b",
+          "natr",
+          "resistance_touch_count",
+          "asset_ret_7d",
+          "natr_percentile_55",
+          "channel_tightness_to_atr",
+          "atr_expansion",
+          "breakout_magnitude_pct",
+          "ema50_slope_5",
+          "macro_btc_natr_percentile_55",
+          "btc_ret_24h"
+        ],
+        [
+          "btc_natr",
+          "channel_width_change",
+          "asset_ret_24h",
+          "pre_breakout_runup_5b",
+          "natr",
+          "resistance_touch_count",
+          "ema50_slope_5",
+          "asset_ret_7d",
+          "natr_percentile_55",
+          "channel_tightness_to_atr",
+          "atr_expansion",
+          "breakout_magnitude_pct",
+          "volume_percentile_55",
+          "macro_btc_natr_percentile_55",
+          "btc_ret_24h"
+        ],
+        [
+          "btc_natr",
+          "asset_ret_24h",
+          "natr",
+          "resistance_touch_count",
+          "asset_ret_7d",
+          "vol_ratio",
+          "channel_tightness_to_atr",
+          "atr_expansion",
+          "ema50_slope_5",
+          "macro_btc_natr_percentile_55",
+          "btc_ret_24h"
+        ],
+        [
+          "btc_natr",
+          "channel_width_change",
+          "asset_ret_24h",
+          "pre_breakout_runup_5b",
+          "natr",
+          "resistance_touch_count",
+          "ema50_slope_5",
+          "asset_ret_7d",
+          "natr_percentile_55",
+          "channel_tightness_to_atr",
+          "atr_expansion",
+          "breakout_magnitude_pct",
+          "volume_percentile_55",
+          "macro_btc_natr_percentile_55",
+          "btc_ret_24h"
+        ],
+        [
+          "btc_natr",
+          "asset_ret_24h",
+          "natr",
+          "resistance_touch_count",
+          "natr_percentile_55",
+          "channel_tightness_to_atr",
+          "atr_expansion",
+          "breakout_magnitude_pct",
+          "macro_btc_natr_percentile_55",
+          "compression_duration_bars"
+        ]
+      ]
+    },
+    "baseline_dev": {
+      "trades": 125,
+      "win_rate": 0.312,
+      "mean_r": 0.09822319999999998,
+      "net_pnl": 89.58779999999999
+    },
+    "strategy_evaluation": {
+      "theta_0.0": {
+        "Model_A": {
+          "trades": 83,
+          "win_rate": 0.30120481927710846,
+          "mean_r": -0.040490361445783135,
+          "net_pnl": -69.97270000000003,
+          "avoided_loss_trades": 28,
+          "foregone_win_trades": 14
+        },
+        "Model_B": {
+          "trades": 100,
+          "win_rate": 0.28,
+          "mean_r": -0.12762499999999996,
+          "net_pnl": -158.63309999999998,
+          "avoided_loss_trades": 14,
+          "foregone_win_trades": 11
+        },
+        "Model_C": {
+          "trades": 91,
+          "win_rate": 0.2857142857142857,
+          "mean_r": -0.07813516483516482,
+          "net_pnl": -106.97410000000004,
+          "avoided_loss_trades": 21,
+          "foregone_win_trades": 13
+        }
+      },
+      "theta_0.1": {
+        "Model_A": {
+          "trades": 55,
+          "win_rate": 0.2,
+          "mean_r": -0.3785890909090909,
+          "net_pnl": -181.79610000000002,
+          "avoided_loss_trades": 42,
+          "foregone_win_trades": 28
+        },
+        "Model_B": {
+          "trades": 75,
+          "win_rate": 0.25333333333333335,
+          "mean_r": -0.10891066666666667,
+          "net_pnl": -124.09760000000003,
+          "avoided_loss_trades": 30,
+          "foregone_win_trades": 20
+        },
+        "Model_C": {
+          "trades": 54,
+          "win_rate": 0.2037037037037037,
+          "mean_r": -0.3661203703703703,
+          "net_pnl": -171.87419999999997,
+          "avoided_loss_trades": 43,
+          "foregone_win_trades": 28
+        }
+      },
+      "theta_0.2": {
+        "Model_A": {
+          "trades": 30,
+          "win_rate": 0.2,
+          "mean_r": -0.3327866666666666,
+          "net_pnl": -81.949,
+          "avoided_loss_trades": 62,
+          "foregone_win_trades": 33
+        },
+        "Model_B": {
+          "trades": 0,
+          "win_rate": 0.0,
+          "mean_r": 0.0,
+          "net_pnl": 0.0,
+          "avoided_loss_trades": 86,
+          "foregone_win_trades": 39
+        },
+        "Model_C": {
+          "trades": 23,
+          "win_rate": 0.17391304347826086,
+          "mean_r": -0.4698652173913043,
+          "net_pnl": -67.77970000000002,
+          "avoided_loss_trades": 67,
+          "foregone_win_trades": 35
+        }
+      },
+      "theta_0.356025": {
+        "Model_A": {
+          "trades": 5,
+          "win_rate": 0.2,
+          "mean_r": 0.19660000000000005,
+          "net_pnl": 2.8235000000000015,
+          "avoided_loss_trades": 82,
+          "foregone_win_trades": 38
+        },
+        "Model_B": {
+          "trades": 0,
+          "win_rate": 0.0,
+          "mean_r": 0.0,
+          "net_pnl": 0.0,
+          "avoided_loss_trades": 86,
+          "foregone_win_trades": 39
+        },
+        "Model_C": {
+          "trades": 3,
+          "win_rate": 0.3333333333333333,
+          "mean_r": 1.0679333333333334,
+          "net_pnl": 12.156,
+          "avoided_loss_trades": 84,
+          "foregone_win_trades": 38
+        }
+      }
+    }
+  },
+  "walk_forward_expanding_window": {
+    "baseline_folds_2_5": {
+      "trades": 100,
+      "win_rate": 0.3,
+      "mean_r": 0.16872099999999995,
+      "net_pnl": 124.12329999999997
+    },
+    "models": {
+      "Model_A_Ridge": {
+        "spearman_rho": -0.25600960096009595,
+        "spearman_p": 0.010143309634580292,
+        "mae": 1.6044225752885757,
+        "rmse": 2.3702862446769903,
+        "filter_theta_0": {
+          "trades": 75,
+          "win_rate": 0.25333333333333335,
+          "mean_r": -0.10891066666666667,
+          "net_pnl": -124.09760000000003
+        }
+      },
+      "Model_B_ElasticNet": {
+        "spearman_rho": -0.30417041704170417,
+        "spearman_p": 0.0020929880873116367,
+        "mae": 1.8761299223062218,
+        "rmse": 2.6756484519346166,
+        "filter_theta_0": {
+          "trades": 56,
+          "win_rate": 0.21428571428571427,
+          "mean_r": -0.1534785714285714,
+          "net_pnl": -109.80499999999999
+        }
+      },
+      "Model_C_ReducedRidge": {
+        "spearman_rho": -0.05255325532553255,
+        "spearman_p": 0.6035624506935663,
+        "mae": 1.5791025494966027,
+        "rmse": 2.361314892350887,
+        "filter_theta_0": {
+          "trades": 75,
+          "win_rate": 0.25333333333333335,
+          "mean_r": -0.10891066666666667,
+          "net_pnl": -124.09760000000003
+        }
+      }
+    }
+  }
+}

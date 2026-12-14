@@ -20,6 +20,21 @@ sys.path.insert(0, str(DEPLOY_DIR))
 
 from binance_executor import BinanceExecutor
 from paper_portfolio import DualPaperPortfolio
+from state_io import atomic_write_json, state_lock
+
+RUNNER_STATE_FILE = DEPLOY_DIR / "logs" / "live_runner_state.json"
+SL_PCT_BY_TIMEFRAME = {"4h": 0.04, "1h": 0.02, "15m": 0.01}
+
+
+def _with_state_lock(fn):
+    """Serialise manual orders with the daemon / reconciliation on live_runner_state.json."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with state_lock(RUNNER_STATE_FILE):
+            return fn(*args, **kwargs)
+    return wrapper
 
 
 def load_env():
@@ -65,13 +80,18 @@ def send_telegram(msg: str):
 
 
 
+@_with_state_lock
 def execute_sell(symbol: str, qty: float = None, reason: str = "MANUAL_CLOSE"):
     load_env()
     api_key = os.environ.get("BINANCE_API_KEY", "")
     api_secret = os.environ.get("BINANCE_API_SECRET", "")
-    mode = os.environ.get("BINANCE_MODE", "TESTNET")
+    mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
 
-    executor = BinanceExecutor(api_key=api_key, api_secret=api_secret, mode=mode)
+    executor = BinanceExecutor(
+        api_key=api_key, api_secret=api_secret, mode=mode,
+        market_type=os.environ.get("BINANCE_MARKET_TYPE", "FUTURES"),
+        max_order_usdt=float(os.environ.get("MAX_ORDER_USDT", "500.0")),
+    )
     logs_dir = DEPLOY_DIR / "logs"
     runner_state_file = logs_dir / "live_runner_state.json"
     telemetry_file = logs_dir / "live_shadow_telemetry.jsonl"
@@ -126,6 +146,12 @@ def execute_sell(symbol: str, qty: float = None, reason: str = "MANUAL_CLOSE"):
         fill_price = get_current_price(symbol)
 
     order_id = res.get("orderId", "MANUAL_CLOSE")
+
+    # Cancel the now-orphaned protective stop so it cannot fire on a future position.
+    old_sl_id = active_trade.get("sl_order_id")
+    if old_sl_id:
+        executor.cancel_order(symbol, old_sl_id)
+
     action_label = "Covered Short" if is_short else "Sold"
     print(f"✅ [ORDER FILLED] {action_label} {qty} {symbol} at ${fill_price:.2f} | Order ID: {order_id}")
 
@@ -144,8 +170,7 @@ def execute_sell(symbol: str, qty: float = None, reason: str = "MANUAL_CLOSE"):
     # 1. Update live_runner_state.json
     if found_key and found_key in runner_state.get("active_trades", {}):
         del runner_state["active_trades"][found_key]
-        with open(runner_state_file, "w") as f:
-            json.dump(runner_state, f, indent=2)
+        atomic_write_json(runner_state_file, runner_state)
         print(f"💾 Removed {found_key} from active trades in runner state.")
 
     # 2. Record trade outcome in live_shadow_telemetry.jsonl
@@ -211,15 +236,31 @@ def execute_sell(symbol: str, qty: float = None, reason: str = "MANUAL_CLOSE"):
     return True
 
 
-def execute_buy(symbol: str, qty: float = None, timeframe: str = "1h"):
+def _execute_entry(symbol: str, qty: float, timeframe: str, side: str) -> bool:
+    """
+    Manual LONG/SHORT entry through the same atomic path as the automated runner:
+    market entry + native STOP_MARKET + verification, with emergency market close if
+    the stop cannot be confirmed on the exchange. Never leaves a naked position.
+    """
+    side = side.upper()
+    is_short = side == "SHORT"
     load_env()
     api_key = os.environ.get("BINANCE_API_KEY", "")
     api_secret = os.environ.get("BINANCE_API_SECRET", "")
-    mode = os.environ.get("BINANCE_MODE", "TESTNET")
+    mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
 
-    executor = BinanceExecutor(api_key=api_key, api_secret=api_secret, mode=mode)
+    timeframe = timeframe.lower()
+    if timeframe not in SL_PCT_BY_TIMEFRAME:
+        print(f"❌ Unsupported timeframe {timeframe}; use one of {list(SL_PCT_BY_TIMEFRAME)}")
+        return False
+
+    executor = BinanceExecutor(
+        api_key=api_key, api_secret=api_secret, mode=mode,
+        market_type=os.environ.get("BINANCE_MARKET_TYPE", "FUTURES"),
+        max_order_usdt=float(os.environ.get("MAX_ORDER_USDT", "500.0")),
+    )
     logs_dir = DEPLOY_DIR / "logs"
-    runner_state_file = logs_dir / "live_runner_state.json"
+    runner_state_file = RUNNER_STATE_FILE
     paper_state_file = logs_dir / "paper_portfolio_state.json"
 
     price = get_current_price(symbol)
@@ -231,130 +272,61 @@ def execute_buy(symbol: str, qty: float = None, timeframe: str = "1h"):
         # Default ~ $100 notional
         qty = executor.format_quantity(symbol, 100.0 / price)
 
-    print(f"🚀 Initiating MARKET BUY for {qty} {symbol} [{timeframe.upper()}] at ~${price:.2f} (Mode: {mode})...")
-    res = executor.place_market_buy(symbol, qty)
-
-    if res.get("status") not in ["FILLED", "SUCCESS"] and not res.get("is_dry_run"):
-        print(f"❌ Buy order failed or rejected: {res}")
+    # Respect the executor's hard notional cap for manual orders too.
+    if qty * price > executor.max_order_usdt:
+        print(f"❌ Order notional ${qty * price:,.2f} exceeds MAX_ORDER_USDT ${executor.max_order_usdt:,.2f}")
         return False
 
-    fills = res.get("fills", [])
-    fill_price = float(fills[0].get("price", price)) if fills else price
-    order_id = res.get("orderId", "MANUAL_BUY")
+    sl_pct = SL_PCT_BY_TIMEFRAME[timeframe]
+    planned_stop = price * (1.0 + sl_pct) if is_short else price * (1.0 - sl_pct)
+    planned_stop = executor.format_price(symbol, planned_stop)
+
+    label = "SHORT" if is_short else "BUY"
+    print(f"🚀 Initiating MARKET {label} + native stop for {qty} {symbol} [{timeframe.upper()}] "
+          f"at ~${price:.2f}, stop ${planned_stop:.2f} (Mode: {mode})...")
+    res = executor.atomic_market_entry_with_stop(symbol, side, qty, planned_stop)
+
+    if not res.get("success"):
+        print(f"❌ {label} failed: {res.get('error')}")
+        if res.get("emergency_closed"):
+            send_telegram(
+                f"🚨 <b>[MANUAL {label} ABORTED]</b> #{symbol}: stop-loss could not be verified, "
+                f"position was emergency-closed at market."
+            )
+        return False
+
+    entry_res = res.get("entry_order", {})
+    qty = float(res.get("executed_qty", qty))
+    fills = entry_res.get("fills", [])
+    avg_price = float(entry_res.get("avgPrice", 0) or 0)
+    fill_price = float(fills[0].get("price", price)) if fills else (avg_price if avg_price > 0 else price)
+    order_id = entry_res.get("orderId", f"MANUAL_{label}")
     entry_time = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
-    # Stop loss distance adjusts by timeframe (4% for 4h, 2% for 1h, 1% for 15m)
-    sl_pct = 0.04 if timeframe == "4h" else (0.02 if timeframe == "1h" else 0.01)
-    stop_loss = round(fill_price * (1.0 - sl_pct), 2)
-    dollar_risk = (fill_price - stop_loss) * qty
+    stop_loss = float(planned_stop)
+    dollar_risk = abs(fill_price - stop_loss) * qty
+    sign = 1.0 if is_short else -1.0  # TP direction: below entry for SHORT, above for LONG
+    tp_2r = round(fill_price - sign * 2.0 * abs(fill_price - stop_loss), 2)
+    tp_3r = round(fill_price - sign * 3.0 * abs(fill_price - stop_loss), 2)
 
     trade_key = f"{symbol}_{timeframe}"
     trade_info = {
-        "breakout_id": f"MANUAL_{symbol}_{timeframe}_{int(time.time())}",
+        "breakout_id": f"MANUAL_{'SHORT_' if is_short else ''}{symbol}_{timeframe}_{int(time.time())}",
         "asset": symbol,
-        "timeframe": timeframe,
-        "entry_time": entry_time,
-        "entry_price": fill_price,
-        "stop_loss": stop_loss,
-        "initial_dollar_risk": dollar_risk,
-        "size": qty,
-        "ai_decision": "PASS",
-        "order_res": res
-    }
-
-    # Update runner state
-    runner_state = {"processed_signals": [], "active_trades": {}}
-    if runner_state_file.exists():
-        try:
-            with open(runner_state_file, "r") as f:
-                runner_state = json.load(f)
-        except Exception:
-            pass
-
-    runner_state.setdefault("active_trades", {})[trade_key] = trade_info
-    with open(runner_state_file, "w") as f:
-        json.dump(runner_state, f, indent=2)
-
-    # Update paper portfolio
-    portfolio = DualPaperPortfolio(state_file=paper_state_file)
-    portfolio.on_breakout_signal(
-        symbol=symbol,
-        timestamp=entry_time,
-        entry_price=fill_price,
-        atr=(fill_price * 0.02),
-        ai_decision="PASS",
-        predicted_r=0.50
-    )
-    portfolio.save_state()
-
-    print(f"✅ [SUCCESS] Bought {qty} {symbol} at ${fill_price:.2f} | Order ID: {order_id}")
-
-    # Send Telegram notification
-    tele_msg = (
-        f"🛒 <b>[BINANCE ORDER] MARKET BUY EXECUTED</b>\n\n"
-        f"• <b>Asset:</b> #{symbol}\n"
-        f"• <b>Quantity:</b> <code>{qty}</code>\n"
-        f"• <b>Entry Price:</b> <code>${fill_price:,.2f}</code>\n"
-        f"• <b>Stop Loss:</b> <code>${stop_loss:,.2f}</code>\n"
-        f"• <b>Order ID:</b> <code>{order_id}</code>\n"
-    )
-    send_telegram(tele_msg)
-
-    return True
-
-
-def execute_short(symbol: str, qty: float = None, timeframe: str = "1h"):
-    load_env()
-    api_key = os.environ.get("BINANCE_API_KEY", "")
-    api_secret = os.environ.get("BINANCE_API_SECRET", "")
-    mode = os.environ.get("BINANCE_MODE", "TESTNET")
-
-    executor = BinanceExecutor(api_key=api_key, api_secret=api_secret, mode=mode)
-    logs_dir = DEPLOY_DIR / "logs"
-    runner_state_file = logs_dir / "live_runner_state.json"
-    paper_state_file = logs_dir / "paper_portfolio_state.json"
-
-    price = get_current_price(symbol)
-    if price <= 0:
-        print(f"❌ Failed to fetch current price for {symbol}")
-        return False
-
-    if qty is None or qty <= 0:
-        qty = executor.format_quantity(symbol, 100.0 / price)
-
-    print(f"🚀 Initiating MARKET SHORT for {qty} {symbol} [{timeframe.upper()}] at ~${price:.2f} (Mode: {mode})...")
-    res = executor.place_market_short(symbol, qty)
-
-    if res.get("status") not in ["FILLED", "SUCCESS"] and not res.get("is_dry_run"):
-        print(f"❌ Short order failed or rejected: {res}")
-        return False
-
-    fills = res.get("fills", [])
-    fill_price = float(fills[0].get("price", price)) if fills else price
-    order_id = res.get("orderId", "MANUAL_SHORT")
-    entry_time = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
-
-    sl_pct = 0.04 if timeframe == "4h" else (0.02 if timeframe == "1h" else 0.01)
-    stop_loss = round(fill_price * (1.0 + sl_pct), 2)
-    dollar_risk = (stop_loss - fill_price) * qty
-
-    trade_key = f"{symbol}_{timeframe}"
-    trade_info = {
-        "breakout_id": f"MANUAL_SHORT_{symbol}_{timeframe}_{int(time.time())}",
-        "asset": symbol,
-        "side": "SHORT",
+        "side": side,
         "timeframe": timeframe,
         "entry_time": entry_time,
         "entry_price": fill_price,
         "stop_loss": stop_loss,
         "initial_stop_loss": stop_loss,
-        "take_profit_2r": round(fill_price * (1.0 - 2.0 * sl_pct), 2),
-        "take_profit_3r": round(fill_price * (1.0 - 3.0 * sl_pct), 2),
+        "take_profit_2r": tp_2r,
+        "take_profit_3r": tp_3r,
         "initial_dollar_risk": dollar_risk,
         "breakeven_locked": False,
         "size": qty,
+        "sl_order_id": res.get("sl_order_id"),
         "ai_decision": "PASS",
-        "order_res": res
+        "order_res": entry_res
     }
 
     runner_state = {"processed_signals": [], "active_trades": {}}
@@ -362,40 +334,55 @@ def execute_short(symbol: str, qty: float = None, timeframe: str = "1h"):
         try:
             with open(runner_state_file, "r") as f:
                 runner_state = json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            # Do not overwrite a state file we could not read: the position is open and
+            # protected on the exchange; reconciliation will adopt it on next startup.
+            print(f"⚠️ Could not read runner state ({e}); position left for reconciliation to adopt.")
+            return True
 
     runner_state.setdefault("active_trades", {})[trade_key] = trade_info
-    with open(runner_state_file, "w") as f:
-        json.dump(runner_state, f, indent=2)
+    atomic_write_json(runner_state_file, runner_state)
 
     portfolio = DualPaperPortfolio(state_file=paper_state_file)
-    portfolio.on_breakout_signal(
+    signal_kwargs = dict(
         symbol=symbol,
         timestamp=entry_time,
         entry_price=fill_price,
         atr=(fill_price * 0.02),
         ai_decision="PASS",
         predicted_r=0.50,
-        side="SHORT"
     )
+    if is_short:
+        signal_kwargs["side"] = "SHORT"
+    portfolio.on_breakout_signal(**signal_kwargs)
     portfolio.save_state()
 
-    print(f"✅ [SUCCESS] Opened SHORT on {qty} {symbol} at ${fill_price:.2f} | Order ID: {order_id}")
+    print(f"✅ [SUCCESS] {label} {qty} {symbol} at ${fill_price:.2f} | Stop ${stop_loss:.2f} "
+          f"(OrderID {res.get('sl_order_id')}) | Entry Order ID: {order_id}")
 
+    icon = "🔴" if is_short else "🛒"
     tele_msg = (
-        f"🔴 <b>[BINANCE ORDER] MARKET SHORT EXECUTED</b>\n\n"
-        f"• <b>Asset:</b> #{symbol} [SHORT]\n"
+        f"{icon} <b>[BINANCE ORDER] MARKET {label} EXECUTED</b>\n\n"
+        f"• <b>Asset:</b> #{symbol}{' [SHORT]' if is_short else ''}\n"
         f"• <b>Timeframe:</b> <code>{timeframe.upper()}</code>\n"
         f"• <b>Quantity:</b> <code>{qty}</code>\n"
         f"• <b>Entry Price:</b> <code>${fill_price:,.2f}</code>\n"
-        f"• <b>Stop Loss:</b> <code>${stop_loss:,.2f}</code>\n"
-        f"• <b>Take Profit (2R):</b> <code>${round(fill_price * (1.0 - 2.0 * sl_pct), 2):,.2f}</code>\n"
+        f"• <b>Native Stop Loss:</b> <code>${stop_loss:,.2f}</code>\n"
+        f"• <b>Take Profit (2R):</b> <code>${tp_2r:,.2f}</code>\n"
         f"• <b>Order ID:</b> <code>{order_id}</code>\n"
     )
     send_telegram(tele_msg)
-
     return True
+
+
+@_with_state_lock
+def execute_buy(symbol: str, qty: float = None, timeframe: str = "1h"):
+    return _execute_entry(symbol, qty, timeframe, "LONG")
+
+
+@_with_state_lock
+def execute_short(symbol: str, qty: float = None, timeframe: str = "1h"):
+    return _execute_entry(symbol, qty, timeframe, "SHORT")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,8 @@ import os
 import sys
 import json
 import time
+import hmac
+import secrets
 import requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -19,7 +21,14 @@ from typing import Dict, Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEPLOY_DIR = Path(__file__).resolve().parent
 LOGS_DIR = DEPLOY_DIR / "logs"
-PORT = 8501
+PORT = int(os.environ.get("DASHBOARD_PORT", "8501"))
+# Bind to loopback by default. Set DASHBOARD_HOST=0.0.0.0 only inside a container
+# whose port is published to 127.0.0.1 on the host (see docker-compose.yml).
+HOST = os.environ.get("DASHBOARD_HOST", "127.0.0.1")
+# Order endpoint requires this token (X-Dashboard-Token header). If not configured,
+# a random per-process token is generated and only embedded in the HTML page.
+DASHBOARD_TOKEN = os.environ.get("DASHBOARD_TOKEN") or secrets.token_urlsafe(32)
+MAX_BODY_BYTES = 4096
 
 sys.path.insert(0, str(DEPLOY_DIR))
 
@@ -43,23 +52,49 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/status":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             data = self.get_dashboard_data()
             self.wfile.write(json.dumps(data).encode("utf-8"))
         elif self.path == "/" or self.path.startswith("/?"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            html = self.get_dashboard_html()
+            html = self.get_dashboard_html().replace("__DASHBOARD_TOKEN__", DASHBOARD_TOKEN)
             self.wfile.write(html.encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
 
+    def _send_json(self, code: int, payload: Dict[str, Any]):
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode("utf-8"))
+
+    def _order_request_authorized(self) -> bool:
+        token = self.headers.get("X-Dashboard-Token", "")
+        if not token or not hmac.compare_digest(token, DASHBOARD_TOKEN):
+            return False
+        # Reject cross-site browser requests (CSRF / DNS rebinding defence-in-depth).
+        origin = self.headers.get("Origin")
+        host = self.headers.get("Host", "")
+        if origin and origin.split("://", 1)[-1] != host:
+            return False
+        return True
+
     def do_POST(self):
         if self.path == "/api/order":
-            content_length = int(self.headers.get("Content-Length", 0))
+            if not self._order_request_authorized():
+                self._send_json(403, {"success": False, "error": "Forbidden: missing or invalid dashboard token"})
+                return
+            try:
+                content_length = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                content_length = -1
+            if content_length <= 0 or content_length > MAX_BODY_BYTES:
+                self._send_json(400, {"success": False, "error": "Invalid request body size"})
+                return
             post_data = self.rfile.read(content_length)
             try:
                 body = json.loads(post_data.decode("utf-8"))
@@ -84,17 +119,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 else:
                     res = {"success": False, "message": f"Unknown action: {action}"}
 
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(json.dumps(res).encode("utf-8"))
+                self._send_json(200, res)
             except Exception as e:
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode("utf-8"))
+                self._send_json(500, {"success": False, "error": str(e)})
         else:
             self.send_response(404)
             self.end_headers()
@@ -241,7 +268,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             })
 
         load_env_file()
-        mode = os.environ.get("BINANCE_MODE", "TESTNET")
+        mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
         api_key_set = bool(os.environ.get("BINANCE_API_KEY"))
 
         # Real Binance Account Balance
@@ -631,7 +658,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
       try {
         const res = await fetch('/api/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Dashboard-Token': '__DASHBOARD_TOKEN__' },
           body: JSON.stringify({ action: action, symbol: symbol, timeframe: timeframe })
         });
         const data = await res.json();
@@ -791,7 +818,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def run_server():
-    server = HTTPServer(("0.0.0.0", PORT), DashboardHandler)
+    server = HTTPServer((HOST, PORT), DashboardHandler)
     print("=" * 80)
     print(f"🚀 CRYPTO-BE-AI WEB DASHBOARD STARTED")
     print(f"🌐 Access Dashboard in your browser: http://localhost:{PORT}")
