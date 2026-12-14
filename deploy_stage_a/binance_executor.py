@@ -200,6 +200,26 @@ class BinanceExecutor:
 
         return 0.0
 
+    def get_account_equity(self) -> float:
+        """
+        Total account equity (wallet balance + unrealized PnL) in USDT.
+        Raises on any API error so risk checks fail closed instead of seeing 0.
+        """
+        if self.mode == "DRY_RUN":
+            unrealized = sum(float(p.get("unrealized_pnl", 0.0)) for p in self.mock_positions.values())
+            return float(self.dry_run_balance) + unrealized
+
+        if self.market_type != "FUTURES":
+            raise NotImplementedError("Account equity is only implemented for FUTURES")
+
+        res = self.session.get(f"{self.base_url}/fapi/v2/account", params=self._sign_params({}), timeout=10)
+        if res.status_code != 200:
+            raise ConnectionError(f"HTTP {res.status_code}: {res.text[:200]}")
+        data = res.json()
+        if "totalMarginBalance" not in data:
+            raise ConnectionError("Account response missing totalMarginBalance")
+        return float(data["totalMarginBalance"])
+
     def calculate_position_size(
         self,
         symbol: str,
@@ -371,6 +391,9 @@ class BinanceExecutor:
             print(f"🛡️ [DRY RUN NATIVE STOP] Placed {stop_order_side} STOP_MARKET for {formatted_qty} {symbol} at ${formatted_stop:.2f} (OrderID: {order_id})")
             return mock_order
 
+        if self.market_type == "FUTURES":
+            return self._place_algo_stop(symbol, side, stop_order_side, formatted_qty, formatted_stop, position_side)
+
         try:
             params = {
                 "symbol": symbol,
@@ -420,7 +443,17 @@ class BinanceExecutor:
             params = self._sign_params({"symbol": symbol, "orderId": order_id})
             url = f"{self.base_url}{self.api_prefix}/order"
             res = self.session.delete(url, params=params, timeout=10)
-            return res.json()
+            data = res.json()
+            if res.status_code == 200 or self.market_type != "FUTURES":
+                return data
+            # Futures stops live in the Algo Order service (separate id space).
+            aparams = self._sign_params({"symbol": symbol, "algoId": order_id})
+            ares = self.session.delete(f"{self.base_url}/fapi/v1/algoOrder", params=aparams, timeout=10)
+            adata = ares.json()
+            if ares.status_code == 200:
+                adata.setdefault("status", "CANCELED")
+                return adata
+            return {"status": "FAILED", "error": adata, "standard_error": data}
         except Exception as e:
             return {"status": "ERROR", "error": str(e)}
 
@@ -440,6 +473,10 @@ class BinanceExecutor:
             if res.status_code == 200:
                 data = res.json()
                 return data.get("status") in ["NEW", "UNTRIGGERED"]
+            if self.market_type == "FUTURES":
+                for ao in self._get_open_algo_orders(symbol):
+                    if str(ao.get("orderId")) == str(order_id):
+                        return ao.get("status") in ["NEW", "UNTRIGGERED"]
         except Exception as e:
             print(f"Order verification exception: {e}")
 
@@ -678,6 +715,63 @@ class BinanceExecutor:
 
         return positions_map
 
+    # -------------------------------------------------------------------------
+    # Futures Algo Order service (conditional orders: STOP_MARKET etc.)
+    # Binance rejects STOP_MARKET on /fapi/v1/order with -4120 and requires
+    # /fapi/v1/algoOrder. Responses are normalised to the classic order shape
+    # (orderId/status/type/stopPrice) so callers and reconciliation are unchanged.
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _normalise_algo_order(ao: Dict[str, Any]) -> Dict[str, Any]:
+        norm = dict(ao)
+        if "algoId" in ao:
+            norm["orderId"] = str(ao["algoId"])
+        norm.setdefault("type", ao.get("orderType", "STOP_MARKET"))
+        norm.setdefault("status", ao.get("algoStatus", "NEW"))
+        norm.setdefault("stopPrice", ao.get("triggerPrice", "0"))
+        norm["is_algo"] = True
+        return norm
+
+    def _place_algo_stop(self, symbol: str, side: str, stop_order_side: str, formatted_qty: float,
+                         formatted_stop: float, position_side: Optional[str]) -> Dict[str, Any]:
+        params: Dict[str, Any] = {
+            "algoType": "CONDITIONAL",
+            "symbol": symbol,
+            "side": stop_order_side,
+            "type": "STOP_MARKET",
+            "triggerPrice": formatted_stop,
+            "workingType": "MARK_PRICE",
+        }
+        if self.get_position_mode() == "ONE_WAY":
+            params["closePosition"] = "true"
+        else:
+            params["positionSide"] = position_side or ("LONG" if side.upper() == "LONG" else "SHORT")
+            params["quantity"] = formatted_qty
+        try:
+            res = self.session.post(f"{self.base_url}/fapi/v1/algoOrder", data=self._sign_params(params), timeout=10)
+            data = res.json()
+            if res.status_code != 200:
+                print(f"❌ [STOP PLACEMENT ERROR] {data}")
+                return {"status": "FAILED", "error": data}
+            norm = self._normalise_algo_order(data)
+            print(f"🛡️ [EXCHANGE NATIVE STOP PLACED] {symbol} {stop_order_side} Stop at ${formatted_stop} | AlgoID: {norm.get('orderId')}")
+            return norm
+        except Exception as e:
+            print(f"❌ [STOP PLACEMENT EXCEPTION] {e}")
+            return {"status": "ERROR", "error": str(e)}
+
+    def _get_open_algo_orders(self, symbol: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Open futures algo orders. Raises on API error (callers must fail closed)."""
+        params = {"symbol": symbol} if symbol else {}
+        res = self.session.get(f"{self.base_url}/fapi/v1/openAlgoOrders",
+                               params=self._sign_params(params), timeout=10)
+        if res.status_code != 200:
+            raise ConnectionError(f"Error querying open algo orders: {res.text[:200]}")
+        raw = res.json()
+        items = raw if isinstance(raw, list) else raw.get("orders", [])
+        return [self._normalise_algo_order(ao) for ao in items]
+
     def get_open_orders(self, symbol: Optional[str] = None) -> List[Dict[str, Any]]:
         """
         Inspects all open orders currently active on Binance matching engine.
@@ -695,9 +789,12 @@ class BinanceExecutor:
             signed = self._sign_params(params)
             url = f"{self.base_url}{self.api_prefix}/openOrders"
             res = self.session.get(url, params=signed, timeout=10)
-            if res.status_code == 200:
-                return res.json()
-            else:
+            if res.status_code != 200:
                 raise ConnectionError(f"Error querying open orders: {res.text}")
+            orders = res.json()
+            if self.market_type == "FUTURES":
+                # Stops are algo orders and do not appear in /openOrders.
+                orders = orders + self._get_open_algo_orders(symbol)
+            return orders
         except Exception as e:
             raise ConnectionError(f"Failed to query exchange open orders: {e}")

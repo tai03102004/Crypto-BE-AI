@@ -13,6 +13,7 @@ from binance_executor import BinanceExecutor, credentials_from_env
 from paper_portfolio import DualPaperPortfolio
 from reconciliation_engine import ReconciliationEngine
 from state_io import atomic_write_json, state_lock
+from kill_switch import DrawdownKillSwitch, entries_allowed
 
 
 def load_env_file():
@@ -109,6 +110,10 @@ class LiveShadowRunner:
         self.state_file = self.log_dir / "live_runner_state.json"
         self.processed_signals: set = set()
         self.active_trades: Dict[str, Dict[str, Any]] = {}
+        self.kill_switch = DrawdownKillSwitch(
+            state_file=self.log_dir / "kill_switch_state.json",
+            alert_fn=self.send_telegram_alert,
+        )
 
         self.paper_portfolio = DualPaperPortfolio(
             initial_capital=10000.0,
@@ -501,6 +506,16 @@ class LiveShadowRunner:
             print("🛑 [TRADING PAUSED] Circuit breaker active. Reconciliation check required before accepting new signals.")
             return detections
 
+        allowed, ks_reason = entries_allowed(self.kill_switch, self.executor)
+        if not allowed:
+            # Signals stay unprocessed on purpose: nothing is recorded or traded while blocked.
+            print(f"🛑 [ENTRIES BLOCKED] {ks_reason}")
+            if not getattr(self, "_last_kill_switch_reason", None) == ks_reason:
+                self.log_incident("ENTRIES_BLOCKED_BY_RISK", ks_reason, affects_validity=False)
+            self._last_kill_switch_reason = ks_reason
+            return detections
+        self._last_kill_switch_reason = None
+
         for iv in self.intervals:
             btc_df = self.candle_cache.get(f"BTCUSDT_{iv}", self.candle_cache.get("BTCUSDT", None))
 
@@ -654,7 +669,9 @@ class LiveShadowRunner:
                     status_icon = "🟢 PASS (TRADE)" if eval_res["ai_decision"] == "PASS" else "🔴 VETO (AVOID)"
                     print(f"\n🚨 [{trigger_side} SIGNAL DETECTED] [{iv.upper()}] {sig_time} | {symbol:<8}")
                     print(f"   • Close: ${close_t:.2f} | 55-Channel: ${channel_level:.2f}")
-                    print(f"   • Ridge Predicted R: {eval_res['ai_predicted_r']:>+7.3f}R (Threshold: {tf_threshold:>+7.3f}R)")
+                    # SHORT runs baseline-only (no AI threshold): tf_threshold is None.
+                    threshold_txt = "N/A (SHORT baseline)" if tf_threshold is None else f"{tf_threshold:>+7.3f}R"
+                    print(f"   • Ridge Predicted R: {eval_res['ai_predicted_r']:>+7.3f}R (Threshold: {threshold_txt})")
                     print(f"   • Decision: {status_icon}")
                     print(f"   • Auto-Execution ({self.executor.mode}): {qty} {symbol} (~${total_cost:.2f})")
 
@@ -667,7 +684,7 @@ class LiveShadowRunner:
                         f"• <b>Close Price:</b> <code>${close_t:,.2f}</code> (Channel: <code>${channel_level:,.2f}</code>)\n"
                         f"• <b>Stop Loss:</b> <code>${sl_price:,.2f}</code> | <b>TP (+2R):</b> <code>${tp_2r:,.2f}</code>\n"
                         f"• <b>Ridge Predicted R:</b> <code>{eval_res['ai_predicted_r']:>+7.3f}R</code>\n"
-                        f"• <b>Threshold:</b> <code>{tf_threshold:>+7.3f}R</code> (Mode: {'Strict 15M R>=1.0' if iv == '15m' else 'Macro/Intraday'})\n"
+                        f"• <b>Threshold:</b> <code>{threshold_txt}</code> (Mode: {'Strict 15M R>=1.0' if iv == '15m' else 'Macro/Intraday'})\n"
                         f"• <b>AI Filter Decision:</b> <b>{status_icon}</b>\n"
                         f"• <b>Execution:</b> <code>{self.executor.mode}</code> (Size: <code>{qty} {symbol}</code> ~ <code>${total_cost:.2f}</code>)\n\n"
                         f"<i>(Bi-Directional Auto-Trading Active)</i>"

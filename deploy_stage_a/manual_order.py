@@ -21,6 +21,7 @@ sys.path.insert(0, str(DEPLOY_DIR))
 from binance_executor import BinanceExecutor, credentials_from_env
 from paper_portfolio import DualPaperPortfolio
 from state_io import atomic_write_json, state_lock
+from kill_switch import DrawdownKillSwitch, entries_allowed
 
 RUNNER_STATE_FILE = DEPLOY_DIR / "logs" / "live_runner_state.json"
 SL_PCT_BY_TIMEFRAME = {"4h": 0.04, "1h": 0.02, "15m": 0.01}
@@ -260,6 +261,13 @@ def _execute_entry(symbol: str, qty: float, timeframe: str, side: str) -> bool:
     logs_dir = DEPLOY_DIR / "logs"
     runner_state_file = RUNNER_STATE_FILE
     paper_state_file = logs_dir / "paper_portfolio_state.json"
+
+    # Manual entries obey the same drawdown kill switch as the automated runner.
+    ks = DrawdownKillSwitch(state_file=runner_state_file.parent / "kill_switch_state.json", alert_fn=send_telegram)
+    allowed, ks_reason = entries_allowed(ks, executor)
+    if not allowed:
+        print(f"❌ Entry blocked: {ks_reason}")
+        return False
 
     price = get_current_price(symbol)
     if price <= 0:

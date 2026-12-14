@@ -170,6 +170,30 @@ class AdoptedOrphanExitTest(unittest.TestCase):
         self.assertNotIn("BTCUSDT_adopted_1", r.active_trades)
 
 
+class ShortSignalScanTest(unittest.TestCase):
+    def test_short_signals_do_not_abort_the_scan(self):
+        """SHORT has no AI threshold (None); formatting it used to raise TypeError mid-scan."""
+        import pandas as pd
+        from live_shadow_runner import LiveShadowRunner
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, {"BINANCE_MODE": "DRY_RUN", "TELEGRAM_BOT_TOKEN": ""}):
+            r = LiveShadowRunner(log_dir=Path(d), symbols=["BTCUSDT", "ETHUSDT"], intervals=["4h"])
+            r.trading_permitted = True
+            r.send_telegram_alert = mock.Mock()
+            ts = pd.date_range("2026-01-01", periods=80, freq="4h", tz="UTC")
+            for sym, px in (("BTCUSDT", 100.0), ("ETHUSDT", 50.0)):
+                df = pd.DataFrame({"timestamp": ts, "open": px, "high": px * 1.01, "low": px * 0.99,
+                                   "close": px, "volume": 1.0})
+                df.loc[df.index[-1], ["low", "close"]] = [px * 0.80, px * 0.82]  # Donchian 55 breakdown
+                r.candle_cache[f"{sym}_4h"] = df
+            detections = r.scan_for_breakouts()
+            self.assertEqual(sorted(x["side"] for x in detections), ["SHORT", "SHORT"])
+            self.assertEqual(sorted(t["asset"] for t in r.active_trades.values()), ["BTCUSDT", "ETHUSDT"])
+            self.assertTrue(all(t["sl_order_id"] for t in r.active_trades.values()))
+            msgs = " ".join(c.args[0] for c in r.send_telegram_alert.call_args_list)
+            self.assertIn("N/A (SHORT baseline)", msgs)
+
+
 class ManualOrderTest(unittest.TestCase):
     def setUp(self):
         import manual_order
