@@ -416,9 +416,11 @@ class LiveShadowRunner:
                     exit_price = bar_close
 
             if exit_reason is not None and exit_price is not None:
-                initial_risk = trade["initial_dollar_risk"]
-                size = trade["size"]
-                entry_price = trade["entry_price"]
+                size = float(trade["size"])
+                entry_price = float(trade["entry_price"])
+                # Reconciliation-adopted orphans have no initial_dollar_risk; derive it
+                # from the initial stop instead of crashing the daemon loop (KeyError).
+                initial_risk = float(trade.get("initial_dollar_risk") or abs(entry_price - init_sl) * size)
                 pnl = (exit_price - entry_price) * size if side == "LONG" else (entry_price - exit_price) * size
                 realized_r = pnl / initial_risk if initial_risk > 0 else 0.0
 
@@ -689,13 +691,22 @@ def run_live_daemon(poll_interval_seconds: int = 60):
     print("=" * 95)
 
     last_candle_times: Dict[str, str] = {}
+    # Back off reconciliation retries while trading is locked (60s doubling to 30min)
+    # so an exchange outage does not trigger a circuit-breaker alert every minute.
+    recon_retry_delay = poll_interval_seconds
+    next_recon_retry = 0.0
 
     while True:
         try:
             # Trading stays locked after a failed reconciliation; keep retrying so a
             # transient exchange/API failure does not require a manual restart.
-            if not runner.trading_permitted:
+            if not runner.trading_permitted and time.time() >= next_recon_retry:
                 runner.run_startup_reconciliation()
+                if runner.trading_permitted:
+                    recon_retry_delay = poll_interval_seconds
+                else:
+                    next_recon_retry = time.time() + recon_retry_delay
+                    recon_retry_delay = min(recon_retry_delay * 2, 1800)
 
             runner.update_data()
 

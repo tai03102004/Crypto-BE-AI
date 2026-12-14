@@ -144,6 +144,32 @@ class BreakevenStopMoveTest(unittest.TestCase):
         self.assertTrue(trade["emergency_closed"])
 
 
+class AdoptedOrphanExitTest(unittest.TestCase):
+    def test_orphan_without_initial_risk_exits_cleanly(self):
+        import pandas as pd
+        from live_shadow_runner import LiveShadowRunner
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, {"BINANCE_MODE": "DRY_RUN", "TELEGRAM_BOT_TOKEN": ""}):
+            r = LiveShadowRunner(log_dir=Path(d), intervals=["4h"])
+            r.send_telegram_alert = mock.Mock()
+            ts = pd.date_range("2026-01-01", periods=30, freq="4h", tz="UTC")
+            df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0,
+                               "close": 100.0, "volume": 1.0})
+            df.loc[df.index[-1], ["low", "close"]] = [80.0, 85.0]  # last bar breaks the stop
+            r.candle_cache["BTCUSDT_4h"] = df
+            # Shape written by ReconciliationEngine for an adopted orphan (no initial_dollar_risk).
+            r.active_trades = {"BTCUSDT_adopted_1": {
+                "breakout_id": "BTCUSDT_adopted_1", "asset": "BTCUSDT", "side": "LONG",
+                "timeframe": "4h", "entry_time": "2026-01-01 00:00:00 UTC", "entry_price": 100.0,
+                "stop_loss": 97.0, "initial_stop_loss": 97.0, "size": 0.01,
+                "sl_order_id": None, "ai_decision": "PASS", "is_adopted_orphan": True,
+            }}
+            exited = r.check_active_trade_exits()
+        self.assertEqual(len(exited), 1)
+        self.assertAlmostEqual(exited[0]["eventual_realized_r"], (97.0 - 100.0) / 3.0)
+        self.assertNotIn("BTCUSDT_adopted_1", r.active_trades)
+
+
 class ManualOrderTest(unittest.TestCase):
     def setUp(self):
         import manual_order
