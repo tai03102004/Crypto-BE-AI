@@ -18,7 +18,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DEPLOY_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DEPLOY_DIR))
 
-from binance_executor import BinanceExecutor
+from binance_executor import BinanceExecutor, credentials_from_env
 from paper_portfolio import DualPaperPortfolio
 from state_io import atomic_write_json, state_lock
 
@@ -83,9 +83,8 @@ def send_telegram(msg: str):
 @_with_state_lock
 def execute_sell(symbol: str, qty: float = None, reason: str = "MANUAL_CLOSE"):
     load_env()
-    api_key = os.environ.get("BINANCE_API_KEY", "")
-    api_secret = os.environ.get("BINANCE_API_SECRET", "")
     mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
+    api_key, api_secret = credentials_from_env(mode, os.environ.get("BINANCE_MARKET_TYPE", "FUTURES"))
 
     executor = BinanceExecutor(
         api_key=api_key, api_secret=api_secret, mode=mode,
@@ -245,9 +244,8 @@ def _execute_entry(symbol: str, qty: float, timeframe: str, side: str) -> bool:
     side = side.upper()
     is_short = side == "SHORT"
     load_env()
-    api_key = os.environ.get("BINANCE_API_KEY", "")
-    api_secret = os.environ.get("BINANCE_API_SECRET", "")
     mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
+    api_key, api_secret = credentials_from_env(mode, os.environ.get("BINANCE_MARKET_TYPE", "FUTURES"))
 
     timeframe = timeframe.lower()
     if timeframe not in SL_PCT_BY_TIMEFRAME:

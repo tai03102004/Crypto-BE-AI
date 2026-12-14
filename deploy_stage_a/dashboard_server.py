@@ -269,16 +269,20 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         load_env_file()
         mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
-        api_key_set = bool(os.environ.get("BINANCE_API_KEY"))
+        from binance_executor import credentials_from_env
+        market_type = os.environ.get("BINANCE_MARKET_TYPE", "FUTURES")
+        _key, _secret = credentials_from_env(mode, market_type)
+        api_key_set = bool(_key)
 
         # Real Binance Account Balance
         binance_balance_usdt = 0.0
         try:
             from binance_executor import BinanceExecutor
             ex = BinanceExecutor(
-                api_key=os.environ.get("BINANCE_API_KEY"),
-                api_secret=os.environ.get("BINANCE_API_SECRET"),
-                mode=mode
+                api_key=_key,
+                api_secret=_secret,
+                mode=mode,
+                market_type=market_type
             )
             binance_balance_usdt = round(ex.get_usdt_balance(), 2)
         except Exception:

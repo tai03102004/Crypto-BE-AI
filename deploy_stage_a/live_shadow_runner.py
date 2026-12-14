@@ -9,7 +9,7 @@ import requests
 
 from shadow_engine import ShadowExecutionEngine
 from feature_extractor import FeatureExtractor
-from binance_executor import BinanceExecutor
+from binance_executor import BinanceExecutor, credentials_from_env
 from paper_portfolio import DualPaperPortfolio
 from reconciliation_engine import ReconciliationEngine
 from state_io import atomic_write_json, state_lock
@@ -86,8 +86,7 @@ class LiveShadowRunner:
         load_env_file()
         binance_mode = os.environ.get("BINANCE_MODE", "DRY_RUN")
         market_type = os.environ.get("BINANCE_MARKET_TYPE", "FUTURES")
-        api_key = os.environ.get("BINANCE_API_KEY", "")
-        api_secret = os.environ.get("BINANCE_API_SECRET", "")
+        api_key, api_secret = credentials_from_env(binance_mode, market_type)
         risk_pct = float(os.environ.get("RISK_PER_TRADE_PCT", "0.01"))
         max_order = float(os.environ.get("MAX_ORDER_USDT", "500.0"))
 

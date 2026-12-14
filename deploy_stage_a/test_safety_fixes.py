@@ -38,6 +38,39 @@ class ExecutorFailClosedTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             BinanceExecutor(mode="PAPERX")
 
+    def test_position_query_error_raises_instead_of_empty(self):
+        # An empty map would make reconciliation retire live trades and cancel their stops.
+        with mock.patch.object(BinanceExecutor, "_load_exchange_filters"):
+            ex = BinanceExecutor(api_key="k", api_secret="s", mode="TESTNET")
+        ex.session.get = mock.Mock(return_value=mock.Mock(status_code=401, text='{"code":-2015}'))
+        with self.assertRaises(ConnectionError):
+            ex.get_exchange_positions()
+
+    def test_credentials_prefer_futures_testnet_keys(self):
+        from binance_executor import credentials_from_env
+        env = {"BINANCE_API_KEY": "live", "BINANCE_API_SECRET": "lsec",
+               "FUTURES_TESTNET_API_KEY": "ft", "FUTURES_TESTNET_API_SECRET": "fsec"}
+        self.assertEqual(credentials_from_env("TESTNET", "FUTURES", env), ("ft", "fsec"))
+        self.assertEqual(credentials_from_env("LIVE", "FUTURES", env), ("live", "lsec"))
+        self.assertEqual(credentials_from_env("TESTNET", "SPOT", env), ("live", "lsec"))
+        env.pop("FUTURES_TESTNET_API_KEY")
+        self.assertEqual(credentials_from_env("TESTNET", "FUTURES", env), ("live", "lsec"))
+
+
+class ReconciliationApiErrorTest(unittest.TestCase):
+    def test_position_api_error_trips_circuit_breaker_and_keeps_stops(self):
+        ex = BinanceExecutor(mode="DRY_RUN")
+        ex.get_exchange_positions = mock.Mock(side_effect=ConnectionError("HTTP 429"))
+        ex.cancel_order = mock.Mock()
+        with tempfile.TemporaryDirectory() as d:
+            sf = Path(d) / "s.json"
+            sf.write_text(json.dumps({"active_trades": {"BTCUSDT_4h": {
+                "asset": "BTCUSDT", "side": "LONG", "size": 0.01, "entry_price": 1.0}}}))
+            report = ReconciliationEngine(executor=ex, state_file=sf).reconcile()
+            self.assertFalse(report.trading_permitted)
+            ex.cancel_order.assert_not_called()
+            self.assertIn("BTCUSDT_4h", json.loads(sf.read_text())["active_trades"])
+
 
 class ReconciliationFailClosedTest(unittest.TestCase):
     def _engine_with_naked_position(self, tmp: Path, heal_status: str):

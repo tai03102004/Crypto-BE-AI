@@ -7,6 +7,22 @@ from urllib.parse import urlencode
 import requests
 
 
+def credentials_from_env(mode: str, market_type: str = "FUTURES", env=None) -> Tuple[str, str]:
+    """
+    Picks the API key pair that matches the target venue.
+    Binance Futures testnet (testnet.binancefuture.com) needs keys issued there,
+    which are different from Spot-testnet or live keys. If FUTURES_TESTNET_API_KEY/
+    SECRET are set they are used for TESTNET+FUTURES; otherwise BINANCE_API_KEY/SECRET.
+    """
+    import os
+    env = os.environ if env is None else env
+    if mode.upper() == "TESTNET" and market_type.upper() == "FUTURES":
+        k, s = env.get("FUTURES_TESTNET_API_KEY", ""), env.get("FUTURES_TESTNET_API_SECRET", "")
+        if k and s:
+            return k, s
+    return env.get("BINANCE_API_KEY", ""), env.get("BINANCE_API_SECRET", "")
+
+
 class BinanceExecutor:
     """
     Production-grade Binance Execution Engine supporting USDⓈ-M Futures & Spot.
@@ -620,6 +636,10 @@ class BinanceExecutor:
             if self.market_type == "FUTURES":
                 url = f"{self.base_url}/fapi/v2/positionRisk"
                 res = self.session.get(url, params=params, timeout=10)
+                # Fail loudly: an empty map on an API error would make reconciliation
+                # treat every live position as closed and cancel its protective stops.
+                if res.status_code != 200:
+                    raise ConnectionError(f"HTTP {res.status_code}: {res.text[:200]}")
                 if res.status_code == 200:
                     for p in res.json():
                         amt = float(p.get("positionAmt", 0.0))
@@ -636,6 +656,8 @@ class BinanceExecutor:
             else:
                 url = f"{self.base_url}/api/v3/account"
                 res = self.session.get(url, params=params, timeout=10)
+                if res.status_code != 200:
+                    raise ConnectionError(f"HTTP {res.status_code}: {res.text[:200]}")
                 if res.status_code == 200:
                     for b in res.json().get("balances", []):
                         amt = float(b.get("free", 0.0)) + float(b.get("locked", 0.0))
