@@ -42,6 +42,8 @@ class LiveShadowRunner:
 
     def send_telegram_alert(self, message: str) -> bool:
         """Sends real-time HTML notification via Telegram Bot if credentials are configured."""
+        if os.environ.get("TELEGRAM_ALERTS", "on").strip().lower() in ("0", "off", "false", "no"):
+            return False  # e.g. a DRY_RUN soak that must not notify the real chat
         token = os.environ.get("TELEGRAM_BOT_TOKEN")
         chat_id = os.environ.get("TELEGRAM_CHAT_ID")
         if not token or not chat_id:
@@ -125,6 +127,8 @@ class LiveShadowRunner:
 
         # Cache of recent candles: {symbol: DataFrame}
         self.candle_cache: Dict[str, pd.DataFrame] = {}
+        # Clock used to reject late entries (injectable for tests).
+        self.now_fn = lambda: pd.Timestamp.now(tz="UTC")
 
         # Position Reconciliation & Execution Safety
         self.reconciliation_engine = ReconciliationEngine(
@@ -310,6 +314,31 @@ class LiveShadowRunner:
         trade["emergency_closed"] = True
         return False
 
+    KLINES_FETCH_ATTEMPTS = 3
+    KLINES_RETRY_BASE_DELAY_S = 1.0
+
+    def signal_lag_block_reason(self, sig_time: str, interval: str) -> Optional[str]:
+        """
+        Returns a reason string when a signal's candle closed too long ago to enter safely.
+
+        Entries fill at the current market price while the stop is derived from the signal
+        candle's close, so a late entry (e.g. after a restart mid-candle) takes a different
+        risk than the strategy planned. Allowed lag: max(180s, fraction * interval).
+        """
+        try:
+            bar_open = pd.Timestamp(sig_time)
+            if bar_open.tzinfo is None:
+                bar_open = bar_open.tz_localize("UTC")
+            span = pd.Timedelta(interval)
+        except Exception:
+            return f"UNPARSEABLE_SIGNAL_TIME ({sig_time}, {interval})"
+        frac = float(os.environ.get("LIVE_ENTRY_MAX_LAG_FRACTION", "0.25"))
+        max_lag = max(pd.Timedelta(seconds=180), span * frac)
+        lag = self.now_fn() - (bar_open + span)
+        if lag > max_lag:
+            return f"STALE_SIGNAL (candle closed {lag} ago > max {max_lag})"
+        return None
+
     def fetch_recent_klines(self, symbol: str, interval: Optional[str] = None, limit: int = 150) -> pd.DataFrame:
         """
         Fetches the most recent closed candles from Binance Public REST API.
@@ -317,12 +346,23 @@ class LiveShadowRunner:
         """
         iv = interval if interval is not None else self.interval
         params = {"symbol": symbol, "interval": iv, "limit": limit}
-        try:
-            resp = requests.get(self.BINANCE_KLINES_URL, params=params, timeout=10)
-            resp.raise_for_status()
-            data = resp.json()
-        except Exception as e:
-            print(f"⚠️ [API Warning] Failed to fetch {symbol} ({iv}) klines: {e}")
+        data = None
+        for attempt in range(self.KLINES_FETCH_ATTEMPTS):
+            try:
+                resp = requests.get(self.BINANCE_KLINES_URL, params=params, timeout=10)
+                resp.raise_for_status()
+                data = resp.json()
+                break
+            except Exception as e:
+                # Transient network errors (TLS handshake / read timeouts) are common; retry briefly.
+                if attempt + 1 < self.KLINES_FETCH_ATTEMPTS:
+                    time.sleep(self.KLINES_RETRY_BASE_DELAY_S * (2 ** attempt))
+                    continue
+                print(f"⚠️ [API Warning] Failed to fetch {symbol} ({iv}) klines after "
+                      f"{self.KLINES_FETCH_ATTEMPTS} attempts: {e}")
+                return pd.DataFrame()
+        if not isinstance(data, list) or len(data) < 2:
+            print(f"⚠️ [API Warning] Unexpected klines payload for {symbol} ({iv})")
             return pd.DataFrame()
 
         rows = []
@@ -664,6 +704,13 @@ class LiveShadowRunner:
                     sl_order_id = None
                     actual_qty = qty
                     if eval_res["ai_decision"] == "PASS":
+                        stale = self.signal_lag_block_reason(sig_time, iv)
+                        if stale:
+                            print(f"⏭️ [ENTRY SKIPPED] {symbol} {iv}: {stale}")
+                            self.log_incident("ENTRY_SKIPPED_STALE_SIGNAL",
+                                              f"{symbol} {iv} {trigger_side}: {stale}",
+                                              signal_id=sig_key)
+                            continue
                         # ONE_WAY accounts hold one net position per symbol with one closePosition
                         # stop: a second timeframe entry would be refused a stop (-4130) or, in the
                         # opposite direction, net out the existing position. One live trade per symbol.
@@ -764,7 +811,9 @@ def run_live_daemon(poll_interval_seconds: int = 60):
     Continuous Live Shadow Runner Daemon.
     Monitors 4h candle closes across BTC, ETH, SOL, BNB continuously.
     """
-    runner = LiveShadowRunner()
+    # LIVE_RUNNER_LOG_DIR keeps a separate run (e.g. a DRY_RUN soak) from sharing state files.
+    log_dir_env = os.environ.get("LIVE_RUNNER_LOG_DIR")
+    runner = LiveShadowRunner(log_dir=Path(log_dir_env) if log_dir_env else None)
     print("=" * 95)
     print("  LIVE SHADOW RUNNER DAEMON STARTED: MULTI-TIMEFRAME MODE")
     print(f"  Assets: {', '.join(runner.symbols)} | Timeframes: {', '.join(runner.intervals)}")

@@ -219,6 +219,7 @@ class SizingGuardTest(unittest.TestCase):
             df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
             df.loc[df.index[-1], ["low", "close"]] = [80.0, 82.0]  # SHORT breakdown -> always PASS
             r.candle_cache["BTCUSDT_4h"] = df
+            r.now_fn = lambda: ts[-1] + pd.Timedelta("4h") + pd.Timedelta("1min")
             with mock.patch.object(r.executor, "sizing_block_reason", return_value="BALANCE_UNAVAILABLE"), \
                     mock.patch.object(r.executor, "atomic_market_entry_with_stop") as entry:
                 r.scan_for_breakouts()
@@ -240,6 +241,9 @@ class OneLiveTradePerSymbolTest(unittest.TestCase):
                 df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
                 df.loc[df.index[-1], ["low", "close"]] = [80.0, 82.0]  # SHORT breakdown on both
                 r.candle_cache[f"BTCUSDT_{iv}"] = df
+                if iv == "15m":
+                    # Fresh relative to the 15m close; the 1h bar then lies in the future (not stale).
+                    r.now_fn = (lambda close: (lambda: close))(ts[-1] + pd.Timedelta("16min"))
             with mock.patch.object(r.executor, "atomic_market_entry_with_stop",
                                    wraps=r.executor.atomic_market_entry_with_stop) as entry:
                 r.scan_for_breakouts()
@@ -264,6 +268,118 @@ class ManualEntrySymbolBusyTest(unittest.TestCase):
                 with mock.patch.object(BinanceExecutor, "_position_amount", return_value=None):
                     self.assertFalse(manual_order.execute_buy("BTCUSDT", 0.002, timeframe="1h"))
             entry.assert_not_called()
+
+
+class StaleSignalEntryTest(unittest.TestCase):
+    """A signal whose candle closed long ago must not be entered at today's price."""
+
+    def _runner_with_breakdown(self, d):
+        import pandas as pd
+        r = make_runner(d)
+        r.trading_permitted = True
+        ts = pd.date_range("2026-01-01", periods=80, freq="4h", tz="UTC")
+        df = pd.DataFrame({"timestamp": ts, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 1.0})
+        df.loc[df.index[-1], ["low", "close"]] = [80.0, 82.0]  # SHORT breakdown -> PASS
+        r.candle_cache["BTCUSDT_4h"] = df
+        return r, ts[-1] + pd.Timedelta("4h")
+
+    def test_late_signal_is_skipped(self):
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r, close = self._runner_with_breakdown(d)
+            r.now_fn = lambda: close + pd.Timedelta("3h")  # e.g. restarted mid-way through the next candle
+            with mock.patch.object(r.executor, "atomic_market_entry_with_stop") as entry:
+                r.scan_for_breakouts()
+            entry.assert_not_called()
+            self.assertEqual(r.active_trades, {})
+            self.assertIn("ENTRY_SKIPPED_STALE_SIGNAL", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+            # The signal is consumed: a later scan must not enter it either.
+            with mock.patch.object(r.executor, "atomic_market_entry_with_stop") as entry:
+                r.scan_for_breakouts()
+            entry.assert_not_called()
+
+    def test_fresh_signal_is_entered(self):
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r, close = self._runner_with_breakdown(d)
+            r.now_fn = lambda: close + pd.Timedelta("2min")
+            r.scan_for_breakouts()
+            self.assertEqual(list(r.active_trades), ["BTCUSDT_4h"])
+
+    def test_lag_limits_per_interval(self):
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            bar = pd.Timestamp("2026-01-01 00:00:00")  # tz-naive, as produced by fetch_recent_klines
+            r.now_fn = lambda: pd.Timestamp("2026-01-01 00:15:00", tz="UTC") + pd.Timedelta("220s")
+            self.assertIsNone(r.signal_lag_block_reason(str(bar), "15m"))       # 15m: max(180s, 25% = 225s)
+            r.now_fn = lambda: pd.Timestamp("2026-01-01 00:15:00", tz="UTC") + pd.Timedelta("230s")
+            self.assertIsNotNone(r.signal_lag_block_reason(str(bar), "15m"))
+            r.now_fn = lambda: pd.Timestamp("2026-01-01 04:00:00", tz="UTC") + pd.Timedelta("59min")
+            self.assertIsNone(r.signal_lag_block_reason(str(bar), "4h"))        # 25% of 4h = 1h
+            r.now_fn = lambda: pd.Timestamp("2026-01-01 04:00:00", tz="UTC") + pd.Timedelta("61min")
+            self.assertIsNotNone(r.signal_lag_block_reason(str(bar), "4h"))
+
+
+class KlinesRetryTest(unittest.TestCase):
+    def _resp(self, payload):
+        resp = mock.Mock()
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = payload
+        return resp
+
+    def _kline(self, i):
+        return [1767225600000 + i * 14400000, "1", "2", "0.5", "1.5", "10"]
+
+    def test_transient_timeout_is_retried(self):
+        import live_shadow_runner as lsr
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            ok = self._resp([self._kline(i) for i in range(5)])
+            with mock.patch.object(lsr.requests, "get", side_effect=[TimeoutError("handshake"), ok]) as get, \
+                    mock.patch.object(lsr.time, "sleep") as sleep:
+                df = r.fetch_recent_klines("BTCUSDT", "4h", limit=5)
+            self.assertEqual(get.call_count, 2)
+            sleep.assert_called_once()
+            self.assertEqual(len(df), 4)  # last (unclosed) candle dropped
+
+    def test_gives_up_after_attempts(self):
+        import live_shadow_runner as lsr
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            with mock.patch.object(lsr.requests, "get", side_effect=TimeoutError("down")) as get, \
+                    mock.patch.object(lsr.time, "sleep"):
+                df = r.fetch_recent_klines("BTCUSDT", "4h")
+            self.assertEqual(get.call_count, r.KLINES_FETCH_ATTEMPTS)
+            self.assertTrue(df.empty)
+
+    def test_unexpected_payload_returns_empty(self):
+        import live_shadow_runner as lsr
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            with mock.patch.object(lsr.requests, "get", return_value=self._resp({"code": -1121})):
+                self.assertTrue(r.fetch_recent_klines("BTCUSDT", "4h").empty)
+
+
+class SoakIsolationTest(unittest.TestCase):
+    def test_telegram_alerts_can_be_disabled(self):
+        import live_shadow_runner as lsr
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = lsr.LiveShadowRunner(log_dir=Path(d), intervals=["4h"])
+            with mock.patch.dict(os.environ, {"TELEGRAM_ALERTS": "off", "TELEGRAM_BOT_TOKEN": "t",
+                                              "TELEGRAM_CHAT_ID": "c"}), \
+                    mock.patch.object(lsr.requests, "post") as post:
+                self.assertFalse(r.send_telegram_alert("x"))
+            post.assert_not_called()
+
+    def test_daemon_honours_log_dir(self):
+        import live_shadow_runner as lsr
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, dict(ENV, LIVE_RUNNER_LOG_DIR=d)), \
+                mock.patch.object(lsr, "LiveShadowRunner", side_effect=RuntimeError("stop")) as ctor:
+            with self.assertRaises(RuntimeError):
+                lsr.run_live_daemon(1)
+            self.assertEqual(ctor.call_args.kwargs["log_dir"], Path(d))
 
 
 if __name__ == "__main__":

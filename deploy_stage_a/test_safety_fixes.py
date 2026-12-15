@@ -186,6 +186,7 @@ class ShortSignalScanTest(unittest.TestCase):
                                    "close": px, "volume": 1.0})
                 df.loc[df.index[-1], ["low", "close"]] = [px * 0.80, px * 0.82]  # Donchian 55 breakdown
                 r.candle_cache[f"{sym}_4h"] = df
+            r.now_fn = lambda: ts[-1] + pd.Timedelta("4h") + pd.Timedelta("1min")
             detections = r.scan_for_breakouts()
             self.assertEqual(sorted(x["side"] for x in detections), ["SHORT", "SHORT"])
             self.assertEqual(sorted(t["asset"] for t in r.active_trades.values()), ["BTCUSDT", "ETHUSDT"])
