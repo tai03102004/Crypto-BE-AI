@@ -320,6 +320,25 @@ class LiveShadowRunner:
         trade["emergency_closed"] = True
         return False
 
+    def write_heartbeat(self, status: str = "OK", error: Optional[str] = None):
+        """Writes log_dir/live_runner_heartbeat.json so the watchdog can tell the daemon is alive."""
+        hb = {
+            "pid": os.getpid(),
+            "timestamp_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+            "mode": self.executor.mode,
+            "status": status,
+            "trading_permitted": bool(getattr(self, "trading_permitted", False)),
+            "active_trades": len(self.active_trades),
+            "live_trades": sum(1 for t in self.active_trades.values()
+                               if t.get("ai_decision") != "VETO" and not t.get("emergency_closed")),
+            "kill_switch_tripped": self.kill_switch.is_tripped(),
+            "last_error": error,
+        }
+        try:
+            atomic_write_json(self.log_dir / "live_runner_heartbeat.json", hb)
+        except Exception as e:  # a heartbeat failure must never stop trading logic
+            print(f"⚠️ [Heartbeat Warning] {e}")
+
     KLINES_FETCH_ATTEMPTS = 3
     KLINES_RETRY_BASE_DELAY_S = 1.0
 
@@ -884,6 +903,7 @@ def run_live_daemon(poll_interval_seconds: int = 60):
 
                 runner._save_state()
 
+            runner.write_heartbeat()
             time.sleep(poll_interval_seconds)
 
         except KeyboardInterrupt:
@@ -896,6 +916,7 @@ def run_live_daemon(poll_interval_seconds: int = 60):
                 affects_validity=False,
                 resolution="Retrying on next iteration"
             )
+            runner.write_heartbeat(status="LOOP_ERROR", error=str(e)[:300])
             time.sleep(poll_interval_seconds)
 
 

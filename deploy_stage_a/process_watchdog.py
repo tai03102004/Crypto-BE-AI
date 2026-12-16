@@ -47,6 +47,12 @@ WATCHES: List[Dict[str, Any]] = [
         "heartbeat": REPO / "stage2_dev" / "logs" / "stage2_3b_heartbeat.json",
         "max_age_s": 15 * 60,
     },
+    {
+        "name": "Main bot DRY_RUN soak",
+        "pattern": "live_shadow_runner.py --daemon",
+        "heartbeat": DEPLOY_DIR / "logs" / "dryrun_soak" / "live_runner_heartbeat.json",
+        "max_age_s": 15 * 60,
+    },
 ]
 
 

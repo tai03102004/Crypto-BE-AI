@@ -21,6 +21,12 @@ PYTHON_BIN="${REPO_ROOT}/.venv/bin/python3"
 mkdir -p "${LOG_DIR}"
 cd "${REPO_ROOT}"
 
+# After a reboot a PID recorded before it can belong to an unrelated process, so a
+# recorded PID only counts as "alive" if it is still running the observer.
+is_observer_pid() {
+    [[ -n "$1" ]] && ps -p "$1" -o command= 2>/dev/null | grep -q "stage1_shadow_observer"
+}
+
 log_lifecycle() {
     printf "%s [LAUNCHD_WRAPPER] %s\n" "$(date -u '+%Y-%m-%d %H:%M:%S UTC')" "$1" >> "${LIFECYCLE_LOG}"
 }
@@ -35,7 +41,7 @@ fi
 # 2. Check PID file guard
 if [[ -f "${PID_FILE}" ]]; then
     EXISTING_PID="$(cat "${PID_FILE}" | tr -d '[:space:]')"
-    if [[ -n "${EXISTING_PID}" ]] && kill -0 "${EXISTING_PID}" 2>/dev/null; then
+    if is_observer_pid "${EXISTING_PID}"; then
         echo "[ABORT] PID ${EXISTING_PID} from ${PID_FILE} is still alive." >&2
         exit 0
     fi
@@ -45,7 +51,7 @@ fi
 if ! mkdir "${LOCK_DIR}" 2>/dev/null; then
     if [[ -f "${LOCK_OWNER_FILE}" ]]; then
         OWNER_PID="$(cat "${LOCK_OWNER_FILE}" | tr -d '[:space:]')"
-        if [[ -n "${OWNER_PID}" ]] && kill -0 "${OWNER_PID}" 2>/dev/null; then
+        if is_observer_pid "${OWNER_PID}"; then
             echo "[ABORT] Lock held by live process PID ${OWNER_PID}." >&2
             exit 0
         else

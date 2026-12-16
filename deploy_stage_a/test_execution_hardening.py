@@ -157,6 +157,7 @@ class PeriodicReconciliationTest(unittest.TestCase):
             def check_active_trade_exits(self): return []
             def scan_for_breakouts(self): return []
             def log_incident(self, *a, **k): pass
+            def write_heartbeat(self, *a, **k): pass
 
         tmp = tempfile.TemporaryDirectory()
         fake = FakeRunner()
@@ -426,6 +427,29 @@ class SubStepRemainderExitTest(unittest.TestCase):
             close.assert_not_called()
             cancel.assert_called_once_with("BNBUSDT", "SL9")
             self.assertIn("EXIT_SUBSTEP_REMAINDER", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+
+
+class HeartbeatTest(unittest.TestCase):
+    def test_heartbeat_reports_mode_and_live_trades(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            r.trading_permitted = True
+            r.active_trades = {"A": long_trade("PASS"), "B": long_trade("VETO")}
+            r.write_heartbeat()
+            hb = json.loads((Path(d) / "live_runner_heartbeat.json").read_text())
+            self.assertEqual(hb["mode"], "DRY_RUN")
+            self.assertEqual((hb["active_trades"], hb["live_trades"]), (2, 1))
+            self.assertTrue(hb["trading_permitted"])
+            self.assertFalse(hb["kill_switch_tripped"])
+            r.write_heartbeat(status="LOOP_ERROR", error="boom")
+            hb = json.loads((Path(d) / "live_runner_heartbeat.json").read_text())
+            self.assertEqual((hb["status"], hb["last_error"]), ("LOOP_ERROR", "boom"))
+
+    def test_watchdog_watches_soak_heartbeat(self):
+        import process_watchdog
+        soak = [w for w in process_watchdog.WATCHES if "DRY_RUN" in w["name"]]
+        self.assertEqual(len(soak), 1)
+        self.assertEqual(soak[0]["heartbeat"].name, "live_runner_heartbeat.json")
 
 
 if __name__ == "__main__":
