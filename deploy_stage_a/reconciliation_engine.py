@@ -247,7 +247,12 @@ class ReconciliationEngine:
                 issues.append(issue_text)
 
                 # Check if it has a stop loss
-                sym_stops = active_stops.get(ex_sym, [])
+                # Only a stop on the closing side protects this position; a leftover stop from an
+                # earlier opposite position must not be adopted as its protection.
+                expected_stop_side = "SELL" if ex_side == "LONG" else "BUY"
+                sym_stops = [s for s in active_stops.get(ex_sym, [])
+                             if s.get("side") == expected_stop_side
+                             and s.get("status") in ["NEW", "UNTRIGGERED"]]
                 sl_p = float(sym_stops[0].get("stopPrice")) if sym_stops else float(ex_pos.get("entry_price", 1.0)) * (0.97 if ex_side == "LONG" else 1.03)
                 sl_id = sym_stops[0].get("orderId") if sym_stops else None
 

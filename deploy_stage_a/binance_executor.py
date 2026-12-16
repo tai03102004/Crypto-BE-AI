@@ -482,8 +482,17 @@ class BinanceExecutor:
         except Exception as e:
             return {"status": "ERROR", "error": str(e)}
 
-    def verify_order_status(self, symbol: str, order_id: str) -> bool:
-        """Verifies if order exists and is currently active ('NEW' or 'UNTRIGGERED') on Exchange."""
+    def verify_order_status(self, symbol: str, order_id: str, placed_ok: bool = False,
+                            attempts: int = 3, delay_s: float = 0.5) -> bool:
+        """
+        Verifies if order exists and is currently active ('NEW' or 'UNTRIGGERED') on Exchange.
+
+        A failed *read* is not proof that the order is gone: the lookup is retried, and if the
+        exchange stays unreadable the result falls back to ``placed_ok`` (the caller already
+        holds a successful placement response). Without this a transient timeout right after
+        placing a stop made the caller emergency-close a position that was protected.
+        Periodic reconciliation re-verifies stops within minutes.
+        """
         if not order_id:
             return False
 
@@ -491,21 +500,28 @@ class BinanceExecutor:
             ord_info = self.mock_open_orders.get(str(order_id))
             return bool(ord_info and ord_info.get("status") in ["NEW", "UNTRIGGERED"])
 
-        try:
-            params = self._sign_params({"symbol": symbol, "orderId": order_id})
-            url = f"{self.base_url}{self.api_prefix}/order"
-            res = self.session.get(url, params=params, timeout=10)
-            if res.status_code == 200:
-                data = res.json()
-                return data.get("status") in ["NEW", "UNTRIGGERED"]
-            if self.market_type == "FUTURES":
-                for ao in self._get_open_algo_orders(symbol):
-                    if str(ao.get("orderId")) == str(order_id):
-                        return ao.get("status") in ["NEW", "UNTRIGGERED"]
-        except Exception as e:
-            print(f"Order verification exception: {e}")
+        last_err: Optional[Exception] = None
+        for attempt in range(max(1, attempts)):
+            try:
+                params = self._sign_params({"symbol": symbol, "orderId": order_id})
+                url = f"{self.base_url}{self.api_prefix}/order"
+                res = self.session.get(url, params=params, timeout=10)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data.get("status") in ["NEW", "UNTRIGGERED"]
+                if self.market_type == "FUTURES":
+                    for ao in self._get_open_algo_orders(symbol):  # raises if unreadable
+                        if str(ao.get("orderId")) == str(order_id):
+                            return ao.get("status") in ["NEW", "UNTRIGGERED"]
+                return False  # exchange answered and the order is not open
+            except Exception as e:
+                last_err = e
+                if attempt + 1 < attempts:
+                    time.sleep(delay_s * (2 ** attempt))
 
-        return False
+        print(f"⚠️ Order verification unavailable for {symbol} {order_id} after {attempts} attempts: {last_err}. "
+              f"Falling back to placement result ({'live' if placed_ok else 'not live'}).")
+        return placed_ok
 
     def close_position_market(self, symbol: str, side: str, quantity: float) -> Dict[str, Any]:
         """Closes active position immediately via Market order."""
@@ -706,7 +722,7 @@ class BinanceExecutor:
         sl_verified = False
         sl_order_id = stop_res.get("orderId")
         if stop_res.get("status") in ["NEW", "UNTRIGGERED", "FILLED"]:
-            sl_verified = self.verify_order_status(symbol, sl_order_id)
+            sl_verified = self.verify_order_status(symbol, sl_order_id, placed_ok=True)
 
         # Step 5: Emergency Panic Circuit
         if not sl_verified:

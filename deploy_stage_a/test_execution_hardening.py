@@ -452,5 +452,72 @@ class HeartbeatTest(unittest.TestCase):
         self.assertEqual(soak[0]["heartbeat"].name, "live_runner_heartbeat.json")
 
 
+class StopVerificationReadFailureTest(unittest.TestCase):
+    """A failed read after placing a stop must not be treated as 'stop absent'."""
+
+    def _ex(self):
+        ex = BinanceExecutor(mode="DRY_RUN")
+        ex.mode, ex.market_type = "TESTNET", "FUTURES"
+        ex.base_url, ex.api_secret = "https://testnet.example", "s"
+        ex.session = mock.Mock()
+        # The standard order endpoint does not know algo ids: HTTP 400.
+        ex.session.get.return_value = mock.Mock(status_code=400, json=lambda: {"code": -2013})
+        return ex
+
+    def test_transient_listing_error_is_retried(self):
+        ex = self._ex()
+        listing = [ConnectionError("timeout"), [{"orderId": "77", "status": "NEW"}]]
+        with mock.patch.object(ex, "_get_open_algo_orders", side_effect=listing), \
+                mock.patch("binance_executor.time.sleep"):
+            self.assertTrue(ex.verify_order_status("BTCUSDT", "77"))
+
+    def test_unreadable_exchange_falls_back_to_placement_result(self):
+        ex = self._ex()
+        with mock.patch.object(ex, "_get_open_algo_orders", side_effect=ConnectionError("down")), \
+                mock.patch("binance_executor.time.sleep"):
+            self.assertTrue(ex.verify_order_status("BTCUSDT", "77", placed_ok=True))
+            self.assertFalse(ex.verify_order_status("BTCUSDT", "77", placed_ok=False))
+
+    def test_readable_but_missing_stop_is_not_live(self):
+        ex = self._ex()
+        with mock.patch.object(ex, "_get_open_algo_orders", return_value=[{"orderId": "1", "status": "NEW"}]):
+            self.assertFalse(ex.verify_order_status("BTCUSDT", "77", placed_ok=True))
+
+    def test_entry_not_panic_closed_when_verification_read_fails(self):
+        ex = self._ex()
+        ex.symbol_filters["BTCUSDT"] = {"step_size": 0.001, "min_qty": 0.001, "min_notional": 100.0, "tick_size": 0.1}
+        ex.get_position_mode = mock.Mock(return_value="ONE_WAY")
+        ex._position_amount = mock.Mock(return_value=0.0)
+        ex.place_market_buy = mock.Mock(return_value={"status": "FILLED", "orderId": "1", "executedQty": "0.002"})
+        ex.place_native_stop_loss = mock.Mock(return_value={"status": "NEW", "orderId": "77"})
+        ex.close_position_market = mock.Mock()
+        with mock.patch.object(ex, "_get_open_algo_orders", side_effect=ConnectionError("down")), \
+                mock.patch("binance_executor.time.sleep"):
+            res = ex.atomic_market_entry_with_stop("BTCUSDT", "LONG", 0.002, 95000.0)
+        self.assertTrue(res["success"], res)
+        ex.close_position_market.assert_not_called()
+
+
+class OrphanStopDirectionTest(unittest.TestCase):
+    def test_opposite_side_leftover_stop_is_not_adopted(self):
+        with tempfile.TemporaryDirectory() as d:
+            ex = mock.Mock()
+            ex.get_exchange_positions.return_value = {
+                "BTCUSDT": {"symbol": "BTCUSDT", "side": "LONG", "amount": 0.02, "entry_price": 100.0}}
+            # Leftover BUY stop from an earlier SHORT: it cannot protect a LONG.
+            ex.get_open_orders.return_value = [{"symbol": "BTCUSDT", "orderId": "OLD", "type": "STOP_MARKET",
+                                                "side": "BUY", "status": "NEW", "stopPrice": "110.0"}]
+            ex.get_position_mode.return_value = "ONE_WAY"
+            ex.place_native_stop_loss.return_value = {"status": "NEW", "orderId": "NEWSL"}
+            ex.verify_order_status.return_value = True
+            state = Path(d) / "state.json"
+            state.write_text(json.dumps({"processed_signals": [], "active_trades": {}}))
+            ReconciliationEngine(executor=ex, state_file=state).reconcile()
+            ex.place_native_stop_loss.assert_called_once()
+            self.assertEqual(ex.place_native_stop_loss.call_args.kwargs["side"], "LONG")
+            adopted = next(iter(json.loads(state.read_text())["active_trades"].values()))
+            self.assertEqual(adopted["sl_order_id"], "NEWSL")
+
+
 if __name__ == "__main__":
     unittest.main()

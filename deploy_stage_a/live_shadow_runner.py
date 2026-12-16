@@ -278,7 +278,8 @@ class LiveShadowRunner:
             )
 
         def live(res: Dict[str, Any]) -> bool:
-            return res.get("status") in ok_status and self.executor.verify_order_status(symbol, res.get("orderId"))
+            return res.get("status") in ok_status and self.executor.verify_order_status(
+                symbol, res.get("orderId"), placed_ok=True)
 
         # Path 1: new stop first, then cancel old.
         new_sl = place(new_stop)
