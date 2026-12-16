@@ -223,6 +223,12 @@ class LiveShadowRunner:
             return False, {"status": "POSITION_UNREADABLE"}
 
         res: Dict[str, Any] = {"status": "ALREADY_FLAT"}
+        if before > 0 and self.executor.format_quantity(symbol, before) <= 0:
+            # A remainder below one lot step cannot be closed by a market order; retrying would
+            # loop forever. Treat it as flat but record it.
+            self.log_incident("EXIT_SUBSTEP_REMAINDER",
+                              f"{symbol} {side}: remainder {before} is below one lot step; treated as flat ({reason})")
+            before = 0.0
         if before > 0:
             qty = min(float(size), before)
             res = self.executor.close_position_market(symbol, side, qty)

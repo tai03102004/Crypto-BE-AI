@@ -382,5 +382,51 @@ class SoakIsolationTest(unittest.TestCase):
             self.assertEqual(ctor.call_args.kwargs["log_dir"], Path(d))
 
 
+class QuantityRoundingTest(unittest.TestCase):
+    """floor(0.58 / 0.01) == 57 in floating point; quantities used to lose a whole lot step."""
+
+    def _ex(self):
+        ex = BinanceExecutor(api_key="", api_secret="", mode="DRY_RUN", market_type="FUTURES")
+        ex.symbol_filters["BNBUSDT"] = {"step_size": 0.01, "min_qty": 0.01, "tick_size": 0.01}
+        ex.symbol_filters["BTCUSDT"] = {"step_size": 0.001, "min_qty": 0.001, "tick_size": 0.1}
+        return ex
+
+    def test_exact_multiples_are_kept(self):
+        ex = self._ex()
+        for q in (0.58, 0.57, 0.29, 1.15, 2.01, 3.7):
+            self.assertEqual(ex.format_quantity("BNBUSDT", q), q)
+        self.assertEqual(ex.format_quantity("BTCUSDT", 0.007), 0.007)
+        self.assertEqual(ex.format_price("BNBUSDT", 425.98), 425.98)
+        self.assertEqual(ex.format_price("BTCUSDT", 45322.9), 45322.9)
+
+    def test_still_floors_partial_steps(self):
+        ex = self._ex()
+        self.assertEqual(ex.format_quantity("BNBUSDT", 0.589), 0.58)
+        self.assertEqual(ex.format_quantity("BNBUSDT", 0.0099), 0.0)
+
+    def test_dry_run_entry_then_close_leaves_no_dust(self):
+        ex = self._ex()
+        ex.place_market_short("BNBUSDT", 0.58)
+        self.assertEqual(ex._position_amount("BNBUSDT"), -0.58)
+        ex.close_position_market("BNBUSDT", "SHORT", 0.58)
+        self.assertEqual(ex._position_amount("BNBUSDT"), 0.0)
+
+
+class SubStepRemainderExitTest(unittest.TestCase):
+    def test_substep_remainder_is_treated_as_flat(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, ENV):
+            r = make_runner(d)
+            r.executor.symbol_filters["BNBUSDT"] = {"step_size": 0.01, "min_qty": 0.01, "tick_size": 0.01}
+            trade = {"asset": "BNBUSDT", "side": "SHORT", "size": 0.57, "sl_order_id": "SL9", "ai_decision": "PASS"}
+            with mock.patch.object(r.executor, "_position_amount", return_value=-0.004), \
+                    mock.patch.object(r.executor, "close_position_market") as close, \
+                    mock.patch.object(r.executor, "cancel_order") as cancel:
+                closed, _ = r._close_position_on_exchange("BNBUSDT", trade, "SHORT", 0.57, "STOP_LOSS")
+            self.assertTrue(closed)
+            close.assert_not_called()
+            cancel.assert_called_once_with("BNBUSDT", "SL9")
+            self.assertIn("EXIT_SUBSTEP_REMAINDER", (Path(d) / "infrastructure_incidents.jsonl").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

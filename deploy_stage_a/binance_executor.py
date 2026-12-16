@@ -150,14 +150,15 @@ class BinanceExecutor:
         filt = self.symbol_filters.get(symbol, {"step_size": 0.0001, "min_qty": 0.0001})
         step = filt["step_size"]
         precision = int(round(-math.log10(step))) if step < 1 else 0
-        raw_qty = math.floor(quantity / step) * step
+        # +1e-9 so float division (0.58 / 0.01 = 57.999...) does not drop a whole step
+        raw_qty = math.floor(quantity / step + 1e-9) * step
         return round(raw_qty, precision)
 
     def format_price(self, symbol: str, price: float) -> float:
         filt = self.symbol_filters.get(symbol, {"tick_size": 0.01})
         tick = filt["tick_size"]
         precision = int(round(-math.log10(tick))) if tick < 1 else 0
-        raw_price = math.floor(price / tick) * tick
+        raw_price = math.floor(price / tick + 1e-9) * tick
         return round(raw_price, precision)
 
     def get_position_mode(self) -> str:
@@ -298,7 +299,7 @@ class BinanceExecutor:
             }
             # Record in mock positions
             cur_pos = self.mock_positions.get(symbol, {"amount": 0.0, "entry_price": 50000.0})
-            new_amt = cur_pos["amount"] + qty
+            new_amt = round(cur_pos["amount"] + qty, 10)
             self.mock_positions[symbol] = {
                 "symbol": symbol,
                 "side": "LONG" if new_amt >= 0 else "SHORT",
@@ -345,7 +346,7 @@ class BinanceExecutor:
                 "is_dry_run": True
             }
             cur_pos = self.mock_positions.get(symbol, {"amount": 0.0, "entry_price": 50000.0})
-            new_amt = cur_pos["amount"] - qty
+            new_amt = round(cur_pos["amount"] - qty, 10)
             self.mock_positions[symbol] = {
                 "symbol": symbol,
                 "side": "SHORT" if new_amt <= 0 else "LONG",
@@ -530,7 +531,7 @@ class BinanceExecutor:
             }
             if symbol in self.mock_positions:
                 cur = self.mock_positions[symbol]["amount"]
-                self.mock_positions[symbol]["amount"] = max(0.0, cur - qty)
+                self.mock_positions[symbol]["amount"] = max(0.0, round(cur - qty, 10))
             return res
 
         try:
@@ -571,7 +572,7 @@ class BinanceExecutor:
             }
             if symbol in self.mock_positions:
                 cur = self.mock_positions[symbol]["amount"]
-                self.mock_positions[symbol]["amount"] = min(0.0, cur + qty)
+                self.mock_positions[symbol]["amount"] = min(0.0, round(cur + qty, 10))
             return res
 
         try:
