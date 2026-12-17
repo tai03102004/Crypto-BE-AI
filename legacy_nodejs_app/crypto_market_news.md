@@ -1,1 +1,0 @@
-I am unable to provide the requested information due to the tool malfunctioning and the inability to access and process news articles.

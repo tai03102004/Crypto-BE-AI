@@ -1,0 +1,143 @@
+{
+  "manifest_version": "1.0.3",
+  "status": "ACTIVE",
+  "t0_observation_start_utc": "2026-11-21T11:51:04Z",
+  "t0_observation_start_jst": "2026-11-21T20:51:04+09:00",
+  "manifest_signed_at": "2026-11-21T11:50:33Z",
+  "manifest_signed_jst": "2026-11-21T20:50:33+09:00",
+  "daemon_pid": 5751,
+  "previous_daemon_pids": [
+    59909
+  ],
+  "reconciled_after_incident": "INC-20261124-01-OFFLINE_RECOVERY",
+  "reconciled_at_utc": "2026-11-24T12:09:39Z",
+  "reconciled_at_jst": "2026-11-24T21:09:39+09:00",
+  "cold_start_anchor_candle": "2026-11-21 04:00:00 UTC",
+  "generated_at": "2026-11-21T11:38:07Z",
+  "local_timestamp_jst": "2026-11-21T20:38:07+09:00",
+  "charter_reference": "STAGE1_SHADOW_TELEMETRY_CHARTER.md",
+  "core_invariants": {
+    "circuit_breaker": "LOCKED",
+    "binance_order_execution_calls": 0,
+    "production_runtime_mutation": false,
+    "environment": "PROSPECTIVE_SHADOW_TELEMETRY_ONLY"
+  },
+  "governed_parameters": {
+    "policy_version": "v1_shadow_fixed_liquidity_proxy",
+    "long_model": "Ridge_LONG_v1 (Frozen, negative veto active)",
+    "short_model": "Donchian 55/20 Breakout (Baseline Only, no AI veto)",
+    "max_concurrent_short_positions": 2,
+    "aggregate_initial_risk_cap_pct": 2.0,
+    "per_trade_initial_risk_pct": 1.0,
+    "selection_priority": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "BNBUSDT"
+    ],
+    "selection_priority_logic": "Fixed Priority Heuristic (BTC > ETH > SOL > BNB; not based on live order-book depth)",
+    "starting_equity_usd": 1000.0,
+    "initial_active_shadow_positions": 0,
+    "initial_reconciliation_status": "OK",
+    "minimum_observation_period_days": 90,
+    "minimum_short_events_target": 30
+  },
+  "pre_t0_state_isolation": {
+    "status": "COMPLETED_AND_VERIFIED",
+    "pre_t0_archive_directory": "deploy_stage_a/logs/pre_t0_archive/",
+    "pre_t0_test_positions_audited": [
+      {
+        "symbol": "BTCUSDT",
+        "signal_id": "SHORT_BTCUSDT_2026-11-20_120000",
+        "entry_price": 59445.1,
+        "closeout_price": 57992.2,
+        "size": 0.004353423345543649,
+        "allocated_risk_usd": 10.0,
+        "net_pnl_usd": 6.0695
+      },
+      {
+        "symbol": "ETHUSDT",
+        "signal_id": "SHORT_ETHUSDT_2026-11-20_120000",
+        "entry_price": 1654.33,
+        "closeout_price": 1643.34,
+        "size": 0.12256403971074875,
+        "allocated_risk_usd": 10.0,
+        "net_pnl_usd": 1.1449
+      }
+    ],
+    "pre_t0_total_net_pnl_usd": 7.2144,
+    "pre_t0_final_test_equity_usd": 1007.2144,
+    "pre_t0_accounting_audit_file": "deploy_stage_a/logs/pre_t0_archive/PRE_T0_ACCOUNTING_AUDIT.json",
+    "pre_t0_archived_files": [
+      "stage1_governor_state.json",
+      "stage1_governor_state.bak",
+      "stage1_observer_state.json",
+      "stage1_observer_heartbeat.json",
+      "stage1_observer.pid",
+      "stage1_shadow_observer.log",
+      "stage1_shadow_telemetry.jsonl"
+    ],
+    "t0_clean_state_files": {
+      "observer_state": "deploy_stage_a/logs/stage1_observer_state.json",
+      "governor_state": "deploy_stage_a/logs/stage1_governor_state.json",
+      "telemetry_log": "deploy_stage_a/logs/stage1_shadow_telemetry.jsonl",
+      "data_gap_log": "deploy_stage_a/logs/stage1_data_gaps.jsonl"
+    }
+  },
+  "component_sha256_digests": {
+    "deploy_stage_a/portfolio_risk_governor.py": "f3337a473a0c877f8b1c1bec97e5e101f86ed8159bba6b94f7721f9cf2154252",
+    "deploy_stage_a/stage1_shadow_observer.py": "2a0ac0deb57dc08a118b1c59e66163907b59dcc44db5e5798306c401d03f24d3",
+    "deploy_stage_a/shadow_engine.py": "3e884ae81b5f45c410a1c3a6d521917c4f0133732a2f4216fa858e8ba07b77a5",
+    "deploy_stage_a/feature_extractor.py": "007da577d69f2c62059ed3579d87b1e186ed14afcd54e8f87641e0dfd1c65370",
+    "deploy_stage_a/independent_signal_enumerator.py": "62482fb767cc5eab13e5a835a7a4f8af540966be73b6065f952b1b4a48a48a77",
+    "deploy_stage_a/independent_live_enumerator.py": "96c6a047f8afd0b2ed65260e6c1f4ddd10192cd04611eaa968dd9d8807a63ccf",
+    "deploy_stage_a/test_backfill_and_isolation.py": "e8e7e482c5685bb367bbaa54efc1f07ac76d6e1b38ba9b4fd788ca1eeb8214cd",
+    "deploy_stage_a/test_portfolio_risk_governor.py": "aa4298536bf246b8061b1a2c88c62926946b6bda4f9425ea812214cfda50c7bf",
+    "deploy_stage_a/test_dynamic_risk_scenarios_and_accounting.py": "4d43ea9f4bdb4da35a6bd25818939fa9828627a01bbf373ceb458dde3b33dc82",
+    "deploy_stage_a/test_telemetry_durability_and_lifecycle.py": "3e6513b2aa4ea71de227302ed74570b3fa9a599a3ef61992cad92424a3b659f3",
+    "deploy_stage_a/models/model_manifest.json": "911fb162f3655eaff453df525e4b00f151d475fc898b8eedfb53f3f458364ab8",
+    "deploy_stage_a/models/frozen_ridge_v1.joblib": "9d893633631a8044c796f9953cab362482932aa934841d78238f55815ffb17e8",
+    "deploy_stage_a/models/frozen_scaler_v1.joblib": "82d8548d7f874f06f6260f90afd804461e2d07c4dd064461d9233db51c968f88"
+  },
+  "verification_suite": {
+    "total_tests": 25,
+    "passed_tests": 25,
+    "failed_tests": 0,
+    "dynamic_backfill_architecture": "Dynamic Backfill with Fail-Closed Recovery (sequential catch-up within 100-bar buffer; buffer overflow or missing candles trigger UNCERTAIN fail-closed)",
+    "dynamic_backfill_validation": "PASS (16 bars, 24 bars, 48 bars)",
+    "gap_detection_validation": "PASS (Intermediate missing candle -> UNCERTAIN, Unbridgeable buffer overflow >100 bars -> UNCERTAIN, Cross-asset missing bar -> UNCERTAIN)",
+    "process_restart_durability": "PASS (Zero duplicate records, atomic state recovery)",
+    "independent_signal_audit": "301/301 historical (100.0%) and 10/10 pre-T0 live (100.0%)"
+  },
+  "activation_instructions": {
+    "step_1": "Human reviewer inspects STAGE1_T0_PRECHECK_REPORT.md and this manifest.",
+    "step_2": "Verify SHA256 hashes against local repository files.",
+    "step_3": "Upon formal approval, change status from PENDING_ACTIVATION to ACTIVE.",
+    "step_4": "Launch Stage1ShadowObserver daemon: python3 -m deploy_stage_a.stage1_shadow_observer --interval 60"
+  },
+  "amendments": [
+    {
+      "amended_at_utc": "2026-12-17T14:07:57Z",
+      "from_version": "1.0.2",
+      "to_version": "1.0.3",
+      "change_class": "C1 (infrastructure only; strategy, model, thresholds and evaluation protocol unchanged)",
+      "policy_reference": "BOT_RELEASE_POLICY.md sections 1-2; AI_FILTER_RESEARCH_FREEZE_v1.md Stage A rule: fix infrastructure only",
+      "hash_changes": {
+        "deploy_stage_a/stage1_shadow_observer.py": {
+          "old": "cbb212a1aaf1e7f3592860ad94a95b350c9cbed20a06c93ac0e81d9a50d33a4c",
+          "new": "2a0ac0deb57dc08a118b1c59e66163907b59dcc44db5e5798306c401d03f24d3"
+        },
+        "deploy_stage_a/feature_extractor.py": {
+          "old": "889aaecb6225833705b61ad1981284a4be553ac64760cfbe11e6520424f083d3",
+          "new": "007da577d69f2c62059ed3579d87b1e186ed14afcd54e8f87641e0dfd1c65370"
+        }
+      },
+      "reasons": {
+        "deploy_stage_a/stage1_shadow_observer.py": "Bug fix: a transient candle-data gap set reconciliation_status=UNCERTAIN permanently (until restart), so later signals would be rejected as RECONCILIATION_UNCERTAIN. Now restored to OK only when the UNCERTAIN was caused by a data gap and the next continuity verification passes; UNCERTAIN from other causes stays latched. Tests: deploy_stage_a/test_stage1_data_gap_recovery.py. Observed gaps: 2026-11-22 16:00Z, 2026-12-13 08:00Z, 2026-12-17 12:00Z; telemetry shows 0 signals rejected for RECONCILIATION_UNCERTAIN, so no Stage 1 data was lost.",
+        "deploy_stage_a/feature_extractor.py": "Pre-existing drift recorded here (commit 2aa5cac, 2026-12-14): SHORT AI feature path aligned with short_dataset_builder.py. Stage 1 observer only calls _compute_atr_series, which is unchanged, so Stage 1 behaviour is unaffected."
+      },
+      "data_continuity": "158/158 4h candles processed from 2026-11-21 04:00Z to 2026-12-17 08:00Z with no holes; observer state preserved across restart.",
+      "restart_for_recovery_utc": "2026-12-17T14:05Z (launchctl kickstart, before code fix, to clear the active UNCERTAIN)"
+    }
+  ]
+}

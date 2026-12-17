@@ -63,8 +63,8 @@ Tất cả binary và manifest được lưu trữ tại [backtest/ai/models/](f
 | **Training Partition** | `2022-01-01 -> 2024-12-31` | 193 trades (Dev 2022–2023 + Val 2024) |
 | **Holdout OOS Partition** | `2025-01-01 -> 2026-10-02` | **123 trades hoàn toàn không tham gia fit model hay scaler** |
 | **Input Representation** | `Combined 23` | 14 Snapshot tại nến $t$ + 9 Sequence tiền breakout trong $[t-55, t-1]$ |
-| **Scaler Artifact** | `frozen_scaler_v1.joblib` | SHA256: `82d8548d7f874f06cf05dbe003e8707bebb30a10c1445778aee80bdf483b8b1f` |
-| **Model Artifact** | `frozen_ridge_v1.joblib` | SHA256: `9d893633631a80447fa0d238b32948ea92c9f55e090be0ec8c9918ff866874eb` |
+| **Scaler Artifact** | `frozen_scaler_v1.joblib` | SHA256: `82d8548d7f874f06f6260f90afd804461e2d07c4dd064461d9233db51c968f88` *(sửa theo Amendment A1)* |
+| **Model Artifact** | `frozen_ridge_v1.joblib` | SHA256: `9d893633631a8044c796f9953cab362482932aa934841d78238f55815ffb17e8` *(sửa theo Amendment A1)* |
 | **Frozen Decision Threshold ($\theta$)** | `+0.356025R` | Điểm phân vị 20% của $\hat{R}$ tính trên tập Dev+Val, **khóa trước khi OOS bắt đầu** |
 | **Decision Rule** | `VETO if predicted_R < +0.356025 else PASS` | Đánh giá trước khi nến $t+1$ mở cửa |
 
@@ -203,3 +203,25 @@ Thực hiện replay tuần tự 123 trade OOS (2025–2026) bằng [run_shadow_
 **Không code thêm AI hay tune lại threshold.**
 
 Hành động kỹ thuật tiếp theo: **Kết nối `ShadowExecutionEngine` vào luồng nến live (hoặc mock feed streaming) để bắt đầu Stage A (Infrastructure Validation)**. Mọi tín hiệu mới từ thời điểm này là dữ liệu tương lai chưa biết; toàn bộ tham số nghiên cứu được bảo tồn nguyên vẹn.
+
+---
+
+## Amendment A1 (2026-12-17): sửa lỗi chép SHA256 của artifact
+
+**Thay đổi:** chỉ sửa tài liệu. Model, scaler, threshold, feature và giao thức đánh giá **không đổi**.
+
+| Artifact | Giá trị cũ trong tài liệu (sai) | Giá trị đúng (SHA256 của file) |
+|---|---|---|
+| `frozen_scaler_v1.joblib` | `82d8548d7f874f06cf05dbe003e8707bebb30a10c1445778aee80bdf483b8b1f` | `82d8548d7f874f06f6260f90afd804461e2d07c4dd064461d9233db51c968f88` |
+| `frozen_ridge_v1.joblib` | `9d893633631a80447fa0d238b32948ea92c9f55e090be0ec8c9918ff866874eb` | `9d893633631a8044c796f9953cab362482932aa934841d78238f55815ffb17e8` |
+
+**Bằng chứng:**
+- Hai giá trị cũ khớp với file thật ở 16 ký tự đầu, rồi khác hoàn toàn từ ký tự thứ 17.
+- Trong toàn bộ lịch sử git, mỗi artifact chỉ có **một** phiên bản (commit `4ecc316`, 2026-10-02), tồn tại ở cả `backtest/ai/models/` và `deploy_stage_a/models/`. Hash của các phiên bản này bằng đúng giá trị mới.
+- Cả hai file `model_manifest.json` (từ khi được commit) và các manifest của Stage 1 (`T0_INITIALIZATION_MANIFEST.json`) và Stage 1b (`STAGE1B_MANIFEST.json`) đều ghi giá trị mới.
+- Giá trị cũ **chưa bao giờ** khớp với file nào được commit, nên đây là lỗi chép trong tài liệu, không phải dấu hiệu model bị thay.
+
+**Kiểm chứng lúc chạy:**
+- Stage 1b so hash của file model và scaler trên đĩa với `STAGE1B_MANIFEST.json` mỗi khi khởi động, và từ chối chạy nếu lệch.
+- `ShadowExecutionEngine` ghi `model_hash` / `scaler_hash` vào từng bản ghi tín hiệu.
+

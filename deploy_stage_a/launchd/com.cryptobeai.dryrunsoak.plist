@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Install:   bash scripts/launchd/install_agents.sh
+  Stop:      launchctl unload ~/Library/LaunchAgents/com.cryptobeai.dryrunsoak.plist   (a plain kill is restarted by launchd)
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.cryptobeai.dryrunsoak</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/macbookpro14m1pro/Crypto-BE-AI/scripts/launchd/run_dryrun_soak.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Restart after a crash; a clean exit (e.g. "already running") is left alone. -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>ThrottleInterval</key>
+    <integer>60</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/dryrun_soak/daemon_stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/dryrun_soak/launchd_stderr.log</string>
+</dict>
+</plist>

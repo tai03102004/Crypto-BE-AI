@@ -40,7 +40,7 @@ class FeatureExtractor:
         """
         Extracts 14 snapshot features + 9 sequence features strictly using data <= t.
         Guarantees zero future leakage and matches frozen training schema.
-        Supports symmetric parity transform for direction='SHORT'.
+        direction='SHORT' reproduces backtest/ai/short_dataset_builder.py exactly (see test_feature_parity.py).
         """
         hist = df.iloc[: t_idx + 1]
         current_bar = hist.iloc[-1]
@@ -50,9 +50,15 @@ class FeatureExtractor:
         low_t = float(current_bar["low"])
         vol_t = float(current_bar["volume"])
 
+        is_short = direction.upper() == "SHORT"
+
         # 1. Structure Features
+        # Channel lower bound must match the training builder for each direction:
+        #   LONG  (backtest/ai/dataset_builder.py):       55-bar highs, 20-bar lows
+        #   SHORT (backtest/ai/short_dataset_builder.py): 55-bar highs, 55-bar lows
+        lower_period = self.entry_period if is_short else self.exit_period
         prior_highs = hist["high"].iloc[- (self.entry_period + 1): -1]
-        prior_lows = hist["low"].iloc[- (self.exit_period + 1): -1]
+        prior_lows = hist["low"].iloc[- (lower_period + 1): -1]
         prior_lows_55 = hist["low"].iloc[- (self.entry_period + 1): -1]
 
         upper_ch = float(prior_highs.max())
@@ -68,7 +74,7 @@ class FeatureExtractor:
 
         if len(hist) > self.entry_period + 6:
             p_highs_5 = hist["high"].iloc[- (self.entry_period + 6): -6]
-            p_lows_5 = hist["low"].iloc[- (self.exit_period + 6): -6]
+            p_lows_5 = hist["low"].iloc[- (lower_period + 6): -6]
             width_5 = ((p_highs_5.max() - p_lows_5.min()) / hist["close"].iloc[-6]) * 100.0
             channel_width_change = (channel_width_pct - width_5) / (width_5 + 1e-6)
         else:
@@ -96,10 +102,8 @@ class FeatureExtractor:
         else:
             ema50_slope_5 = 0.0
 
-        # Parity Transform for Directional Signs if SHORT
-        if direction.upper() == "SHORT":
-            dist_to_ema200_pct = -dist_to_ema200_pct
-            ema50_slope_5 = -ema50_slope_5
+        # NOTE: no sign flip for SHORT. The SHORT training set (short_dataset_builder.py)
+        # uses raw signed values; flipping here caused train/live skew.
 
         # 2. Volatility Features
         atr_series = self._compute_atr_series(hist["high"], hist["low"], hist["close"], period=self.atr_period)
@@ -119,10 +123,6 @@ class FeatureExtractor:
         asset_ret_24h = ((close_t - hist["close"].iloc[-7]) / hist["close"].iloc[-7]) * 100.0 if len(hist) >= 7 else 0.0
         asset_ret_7d = ((close_t - hist["close"].iloc[-43]) / hist["close"].iloc[-43]) * 100.0 if len(hist) >= 43 else 0.0
 
-        if direction.upper() == "SHORT":
-            asset_ret_24h = -asset_ret_24h
-            asset_ret_7d = -asset_ret_7d
-
         # 5. Macro BTC Context Features
         if btc_df is not None:
             btc_hist = btc_df[btc_df["timestamp"] <= signal_timestamp]
@@ -133,9 +133,6 @@ class FeatureExtractor:
         else:
             btc_ret_24h = asset_ret_24h
             btc_natr = natr
-
-        if direction.upper() == "SHORT":
-            btc_ret_24h = -btc_ret_24h
 
         # Sequence Features
         sequence_features = self.extract_sequence_features_pre_t(
@@ -209,10 +206,12 @@ class FeatureExtractor:
         range_20 = float(high_series.iloc[-20:].max() - low_series.iloc[-20:].min())
         range_contraction_ratio = (range_5 / (range_20 + 1e-8)) if range_20 > 0 else 1.0
 
-        # 4. channel_tightness_to_atr
+        # 4. channel_tightness_to_atr (lower bound: 20 bars for LONG, 55 bars for SHORT,
+        #    matching dataset_builder.py / short_dataset_builder.py respectively)
         upper_55_pre = float(high_series.iloc[-55:].max())
-        lower_20_pre = float(low_series.iloc[-20:].max())
-        ch_width_pre = upper_55_pre - lower_20_pre
+        lower_window = 55 if direction.upper() == "SHORT" else 20
+        lower_pre = float(low_series.iloc[-lower_window:].min())
+        ch_width_pre = upper_55_pre - lower_pre
         channel_tightness_to_atr = (ch_width_pre / (atr_pre + 1e-8)) if atr_pre > 0 else 0.0
 
         # 5. resistance_touch_count & 6. pre_breakout_runup_5b
@@ -222,7 +221,7 @@ class FeatureExtractor:
             lower_55_pre = float(low_series.iloc[-55:].min())
             touches = (low_series.iloc[-55:] <= (1.01 * lower_55_pre)).sum()
             resistance_touch_count = int(touches)
-            pre_breakout_runup_5b = float(((c_t6 - c_t1) / c_t6) * 100.0) if c_t6 > 0 else 0.0
+            pre_breakout_runup_5b = float(((c_t1 - c_t6) / c_t6) * 100.0) if c_t6 > 0 else 0.0
         else:
             touches = (high_series.iloc[-55:] >= (0.99 * upper_55_pre)).sum()
             resistance_touch_count = int(touches)

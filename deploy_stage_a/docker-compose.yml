@@ -4,12 +4,13 @@ services:
     container_name: crypto-be-ai
     restart: always
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     volumes:
       - ./logs:/app/logs
       - ../.env:/app/.env:ro
     environment:
       - PYTHONUNBUFFERED=1
+      - DASHBOARD_HOST=0.0.0.0
     logging:
       driver: "json-file"
       options:
