@@ -1,0 +1,59 @@
+{
+  "manifest_version": "1b-1.0.0",
+  "stage": "1b",
+  "title": "LONG + frozen Ridge AI negative-veto shadow validation (4h)",
+  "status": "FROZEN_PENDING_ACTIVATION",
+  "signed_at_utc": "2026-12-17T14:34:16Z",
+  "code_commit": "e5d2116e31c7a3a0a81a4e61fcb4c59cfa78d488",
+  "policy_reference": "BOT_RELEASE_POLICY.md v1.3+ (m\u1ee5c 2, 3, 10); AI_FILTER_RESEARCH_FREEZE_v1.md (Stage B, m\u1ee5c 5-6)",
+  "independence": "Separate process, state and logs (deploy_stage_a/logs/stage1b/). Public market data only; no API keys; no order code. Stage 1 code, state and manifest untouched.",
+  "frozen_configuration": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "BNBUSDT"
+    ],
+    "interval": "4h",
+    "side": "LONG only",
+    "strategy": "backtest/strategies/donchian_breakout.py DonchianBreakoutStrategy(entry_period=55, exit_period=20, atr_period=14, atr_multiplier=2.0)",
+    "entry": "next bar OPEN after signal close",
+    "initial_stop": "close_t - 2 x ATR14 (gap-through fills at min(open, stop))",
+    "exit": "next OPEN after close < 20-bar lower channel, or stop",
+    "fee_rate": 0.0005,
+    "slippage_rate": 0.0003,
+    "realized_r": "net PnL per unit / (2 x ATR14 at signal), identical to backtest/ai/dataset_builder.py",
+    "dollar_convention": "$10.0 risk per trade (1% of $1000 reference equity)",
+    "baseline_track": "per asset, independent of AI decision (identical signal stream for PASS and VETO)",
+    "kline_buffer": 1500,
+    "warmup_bars": 60
+  },
+  "frozen_ai": {
+    "model": "frozen_ridge_v1.joblib",
+    "model_sha256": "9d893633631a8044c796f9953cab362482932aa934841d78238f55815ffb17e8",
+    "scaler": "frozen_scaler_v1.joblib",
+    "scaler_sha256": "82d8548d7f874f06f6260f90afd804461e2d07c4dd064461d9233db51c968f88",
+    "threshold_r": 0.3560245357269035,
+    "decision_rule": "VETO if predicted_R < threshold else PASS",
+    "feature_schema": "v1_combined_23",
+    "retraining": "FORBIDDEN during Stage 1b; any model/threshold/feature change starts a new stage version and its data is never pooled with this one",
+    "note": "AI_FILTER_RESEARCH_FREEZE_v1.md lists model and scaler SHA256 values whose digits after the first 16 differ from the files (files: 9d893633631a8044c796..., 82d8548d7f874f06f626...). The artifact files in deploy_stage_a/models and backtest/ai/models are identical and match model_manifest.json; the doc value appears to be a transcription error."
+  },
+  "evaluation_protocol": {
+    "unit": "one SIGNAL record (decision before outcome) + one OUTCOME record per baseline trade after T0",
+    "sample_minimums": "see BOT_RELEASE_POLICY.md m\u1ee5c 10 (Stage 1b): >= 50 LONG signals with outcomes; VETO minimum under review",
+    "metrics": "AI_FILTER_RESEARCH_FREEZE_v1.md m\u1ee5c 6 (filter precision, tail preservation, avoided loss, opportunity cost, counterfactual efficiency, veto value ratio, regime breakdown) + expectancy and Net Economic Edge with 95% bootstrap CI (10,000 resamples)",
+    "interim_looks": "report only; no stopping or tuning based on interim results"
+  },
+  "component_sha256_digests": {
+    "deploy_stage_a/stage1b_long_ai_observer.py": "a153c9884c59665a9e9feee2716811036a1e1728b9a458edc8e1906de545e57d",
+    "deploy_stage_a/feature_extractor.py": "007da577d69f2c62059ed3579d87b1e186ed14afcd54e8f87641e0dfd1c65370",
+    "deploy_stage_a/shadow_engine.py": "3e884ae81b5f45c410a1c3a6d521917c4f0133732a2f4216fa858e8ba07b77a5",
+    "deploy_stage_a/models/model_manifest.json": "911fb162f3655eaff453df525e4b00f151d475fc898b8eedfb53f3f458364ab8",
+    "deploy_stage_a/models/frozen_ridge_v1.joblib": "9d893633631a8044c796f9953cab362482932aa934841d78238f55815ffb17e8",
+    "deploy_stage_a/models/frozen_scaler_v1.joblib": "82d8548d7f874f06f6260f90afd804461e2d07c4dd064461d9233db51c968f88",
+    "backtest/strategies/donchian_breakout.py": "0774ce4bbc56da31ace36096f3bae0ea2017f17c0bd154659aaba53c4c09d267",
+    "backtest/engine/costs.py": "a2540e8b27c32119ac7e948cc9f94b70d5ebf7d4cd3bf2ef5ce73c7f5633e6b0"
+  },
+  "activation": null
+}

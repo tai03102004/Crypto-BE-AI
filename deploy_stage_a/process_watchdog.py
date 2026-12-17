@@ -42,6 +42,12 @@ WATCHES: List[Dict[str, Any]] = [
         "max_age_s": 15 * 60,
     },
     {
+        "name": "Stage 1b LONG+AI shadow",
+        "pattern": "deploy_stage_a.stage1b_long_ai_observer",
+        "heartbeat": DEPLOY_DIR / "logs" / "stage1b" / "stage1b_heartbeat.json",
+        "max_age_s": 15 * 60,
+    },
+    {
         "name": "Stage 2 testnet soak",
         "pattern": "stage2_dev.stage2_autonomous_e2e",
         "heartbeat": REPO / "stage2_dev" / "logs" / "stage2_3b_heartbeat.json",

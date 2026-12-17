@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 LOGS = REPO / "deploy_stage_a" / "logs"
 AGENTS = ["com.cryptobeai.stage1observer", "com.cryptobeai.stage2",
-          "com.cryptobeai.dryrunsoak", "com.cryptobeai.watchdog"]
+          "com.cryptobeai.dryrunsoak", "com.cryptobeai.watchdog", "com.cryptobeai.stage1b"]
 
 
 def read_json(path: Path):
@@ -64,6 +64,30 @@ def stage1():
     print(f"  heartbeat {age(hb_path)} | cycles={hb.get('cycles_completed')} | status={hb.get('observer_status')} "
           f"| shadow positions={hb.get('active_shadow_positions')} | paper wallet=${hb.get('wallet_balance_usd')}")
     print("  90-day window ends ~2027-02-19 20:51 JST")
+
+
+def stage1b():
+    section("Stage 1b LONG + AI shadow (4h)")
+    d = LOGS / "stage1b"
+    hb_path = d / "stage1b_heartbeat.json"
+    hb = read_json(hb_path) or {}
+    print(f"  heartbeat {age(hb_path)} | status={hb.get('status')} | data={hb.get('data_status')} "
+          f"| T0={hb.get('t0_candle')} | last={hb.get('last_processed')}")
+    tel = d / "stage1b_telemetry.jsonl"
+    counts = {"PASS": 0, "VETO": 0}
+    outcomes = 0
+    if tel.exists():
+        for line in tel.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("record_type") == "SIGNAL":
+                counts[r.get("ai_decision")] = counts.get(r.get("ai_decision"), 0) + 1
+            elif r.get("record_type") == "OUTCOME":
+                outcomes += 1
+    print(f"  signals: PASS={counts['PASS']} VETO={counts['VETO']} | closed outcomes={outcomes} "
+          f"| baseline tracks open={hb.get('open_baseline_positions')}")
 
 
 def stage2():
@@ -124,5 +148,6 @@ if __name__ == "__main__":
     watchdog()
     stage1()
     stage2()
+    stage1b()
     soak()
     incidents()
