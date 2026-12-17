@@ -68,6 +68,10 @@ class Stage1ShadowObserver:
         )
         self.governor.set_circuit_breaker(False) # Shadow admission active
         self.governor.set_reconciliation_status("OK")
+        # True only while UNCERTAIN was caused by a transient candle-data gap.
+        # Such a gap self-heals once a later fetch passes continuity checks;
+        # UNCERTAIN from any other cause (e.g. unreadable state) stays latched.
+        self._uncertain_from_data_gap: bool = False
 
         self.processed_candles: set = set()
         self.last_processed_candle_timestamp: Optional[str] = t0_anchor_timestamp
@@ -146,6 +150,29 @@ class Stage1ShadowObserver:
         except Exception as e:
             logger.error(f"Failed to log data gap event: {e}")
 
+    def _mark_data_gap_uncertain(self):
+        """Fail closed on a candle-data gap, remembering that the gap is the cause."""
+        if self.governor.reconciliation_status == "OK":
+            self._uncertain_from_data_gap = True
+        self.governor.set_reconciliation_status("UNCERTAIN")
+
+    def _clear_data_gap_uncertain(self):
+        """Restore OK after continuity verification passes, but only if a data gap caused UNCERTAIN."""
+        if self._uncertain_from_data_gap and self.governor.reconciliation_status == "UNCERTAIN":
+            self.governor.set_reconciliation_status("OK")
+            self._uncertain_from_data_gap = False
+            logger.warning("DATA GAP RECOVERED: continuity verification passed; reconciliation_status restored to OK.")
+            try:
+                with open(self.data_gap_log, "a") as f:
+                    f.write(json.dumps({
+                        "event": "DATA_GAP_RECOVERED",
+                        "timestamp": str(datetime.now(timezone.utc)),
+                        "symbol": "ALL",
+                        "impact": "reconciliation_status restored to OK before processing pending candles",
+                    }) + "\n")
+            except Exception as e:
+                logger.error(f"Failed to log data gap recovery: {e}")
+
     def poll_and_evaluate_cycle(self, candle_data: Dict[str, Any]) -> List[Dict[str, Any]]:
         """
         Processes closed candles across all assets using Dynamic Backfill with Fail-Closed Recovery.
@@ -181,14 +208,14 @@ class Stage1ShadowObserver:
                            f"than oldest buffered candle {first_ts} ({len(all_timestamps)} bars in buffer).")
                 logger.error(gap_msg)
                 self._log_data_gap("ALL", gap_msg)
-                self.governor.set_reconciliation_status("UNCERTAIN")
+                self._mark_data_gap_uncertain()
                 return cycle_results
             else:
                 gap_msg = (f"DATA DISCONTINUITY: Last processed candle {last_ts} not found in buffer "
                            f"range [{first_ts} -> {all_timestamps[-1]}].")
                 logger.error(gap_msg)
                 self._log_data_gap("ALL", gap_msg)
-                self.governor.set_reconciliation_status("UNCERTAIN")
+                self._mark_data_gap_uncertain()
                 return cycle_results
 
         last_idx = all_timestamps.index(last_ts)
@@ -210,7 +237,7 @@ class Stage1ShadowObserver:
                            f"and {all_timestamps[idx + 1]} (step={step_delta}, expected 4h).")
                 logger.error(gap_msg)
                 self._log_data_gap("BTCUSDT", gap_msg)
-                self.governor.set_reconciliation_status("UNCERTAIN")
+                self._mark_data_gap_uncertain()
                 return cycle_results
 
         # 2. Cross-Asset Alignment Verification
@@ -221,10 +248,11 @@ class Stage1ShadowObserver:
                     gap_msg = (f"CROSS_ASSET DATA GAP: Symbol {symbol} missing or misaligned candle at {candle_ts} (idx={bar_idx}).")
                     logger.error(gap_msg)
                     self._log_data_gap(symbol, gap_msg)
-                    self.governor.set_reconciliation_status("UNCERTAIN")
+                    self._mark_data_gap_uncertain()
                     return cycle_results
 
         logger.info(f"Continuity verification PASSED for {len(unprocessed_indices)} candles. Catching up sequentially...")
+        self._clear_data_gap_uncertain()
 
         # 3. Sequential Execution
         for bar_idx, candle_ts in unprocessed_indices:
@@ -330,7 +358,6 @@ class Stage1ShadowObserver:
             self.last_processed_candle_timestamp = candle_ts
             self._save_state()
 
-        return cycle_results
         return cycle_results
 
     def fetch_live_public_candles(self) -> Dict[str, pd.DataFrame]:

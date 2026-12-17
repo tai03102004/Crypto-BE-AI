@@ -1,5 +1,5 @@
 {
-  "manifest_version": "1.0.2",
+  "manifest_version": "1.0.3",
   "status": "ACTIVE",
   "t0_observation_start_utc": "2026-11-21T11:51:04Z",
   "t0_observation_start_jst": "2026-11-21T20:51:04+09:00",
@@ -86,9 +86,9 @@
   },
   "component_sha256_digests": {
     "deploy_stage_a/portfolio_risk_governor.py": "f3337a473a0c877f8b1c1bec97e5e101f86ed8159bba6b94f7721f9cf2154252",
-    "deploy_stage_a/stage1_shadow_observer.py": "cbb212a1aaf1e7f3592860ad94a95b350c9cbed20a06c93ac0e81d9a50d33a4c",
+    "deploy_stage_a/stage1_shadow_observer.py": "2a0ac0deb57dc08a118b1c59e66163907b59dcc44db5e5798306c401d03f24d3",
     "deploy_stage_a/shadow_engine.py": "3e884ae81b5f45c410a1c3a6d521917c4f0133732a2f4216fa858e8ba07b77a5",
-    "deploy_stage_a/feature_extractor.py": "889aaecb6225833705b61ad1981284a4be553ac64760cfbe11e6520424f083d3",
+    "deploy_stage_a/feature_extractor.py": "007da577d69f2c62059ed3579d87b1e186ed14afcd54e8f87641e0dfd1c65370",
     "deploy_stage_a/independent_signal_enumerator.py": "62482fb767cc5eab13e5a835a7a4f8af540966be73b6065f952b1b4a48a48a77",
     "deploy_stage_a/independent_live_enumerator.py": "96c6a047f8afd0b2ed65260e6c1f4ddd10192cd04611eaa968dd9d8807a63ccf",
     "deploy_stage_a/test_backfill_and_isolation.py": "e8e7e482c5685bb367bbaa54efc1f07ac76d6e1b38ba9b4fd788ca1eeb8214cd",
@@ -114,5 +114,30 @@
     "step_2": "Verify SHA256 hashes against local repository files.",
     "step_3": "Upon formal approval, change status from PENDING_ACTIVATION to ACTIVE.",
     "step_4": "Launch Stage1ShadowObserver daemon: python3 -m deploy_stage_a.stage1_shadow_observer --interval 60"
-  }
+  },
+  "amendments": [
+    {
+      "amended_at_utc": "2026-12-17T14:07:57Z",
+      "from_version": "1.0.2",
+      "to_version": "1.0.3",
+      "change_class": "C1 (infrastructure only; strategy, model, thresholds and evaluation protocol unchanged)",
+      "policy_reference": "BOT_RELEASE_POLICY.md sections 1-2; AI_FILTER_RESEARCH_FREEZE_v1.md Stage A rule: fix infrastructure only",
+      "hash_changes": {
+        "deploy_stage_a/stage1_shadow_observer.py": {
+          "old": "cbb212a1aaf1e7f3592860ad94a95b350c9cbed20a06c93ac0e81d9a50d33a4c",
+          "new": "2a0ac0deb57dc08a118b1c59e66163907b59dcc44db5e5798306c401d03f24d3"
+        },
+        "deploy_stage_a/feature_extractor.py": {
+          "old": "889aaecb6225833705b61ad1981284a4be553ac64760cfbe11e6520424f083d3",
+          "new": "007da577d69f2c62059ed3579d87b1e186ed14afcd54e8f87641e0dfd1c65370"
+        }
+      },
+      "reasons": {
+        "deploy_stage_a/stage1_shadow_observer.py": "Bug fix: a transient candle-data gap set reconciliation_status=UNCERTAIN permanently (until restart), so later signals would be rejected as RECONCILIATION_UNCERTAIN. Now restored to OK only when the UNCERTAIN was caused by a data gap and the next continuity verification passes; UNCERTAIN from other causes stays latched. Tests: deploy_stage_a/test_stage1_data_gap_recovery.py. Observed gaps: 2026-11-22 16:00Z, 2026-12-13 08:00Z, 2026-12-17 12:00Z; telemetry shows 0 signals rejected for RECONCILIATION_UNCERTAIN, so no Stage 1 data was lost.",
+        "deploy_stage_a/feature_extractor.py": "Pre-existing drift recorded here (commit 2aa5cac, 2026-12-14): SHORT AI feature path aligned with short_dataset_builder.py. Stage 1 observer only calls _compute_atr_series, which is unchanged, so Stage 1 behaviour is unaffected."
+      },
+      "data_continuity": "158/158 4h candles processed from 2026-11-21 04:00Z to 2026-12-17 08:00Z with no holes; observer state preserved across restart.",
+      "restart_for_recovery_utc": "2026-12-17T14:05Z (launchctl kickstart, before code fix, to clear the active UNCERTAIN)"
+    }
+  ]
 }
