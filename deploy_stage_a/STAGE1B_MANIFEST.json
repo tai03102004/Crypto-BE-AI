@@ -1,5 +1,5 @@
 {
-  "manifest_version": "1b-1.0.0",
+  "manifest_version": "1b-1.0.1",
   "stage": "1b",
   "title": "LONG + frozen Ridge AI negative-veto shadow validation (4h)",
   "status": "ACTIVE",
@@ -41,9 +41,12 @@
   },
   "evaluation_protocol": {
     "unit": "one SIGNAL record (decision before outcome) + one OUTCOME record per baseline trade after T0",
-    "sample_minimums": "see BOT_RELEASE_POLICY.md m\u1ee5c 10 (Stage 1b): >= 50 LONG signals with outcomes; VETO minimum under review",
+    "sample_minimums": ">= 50 valid baseline LONG signals, each with a recorded AI decision (PASS/VETO) and a complete counterfactual outcome. No minimum number of VETO decisions (see amendments A2).",
     "metrics": "AI_FILTER_RESEARCH_FREEZE_v1.md m\u1ee5c 6 (filter precision, tail preservation, avoided loss, opportunity cost, counterfactual efficiency, veto value ratio, regime breakdown) + expectancy and Net Economic Edge with 95% bootstrap CI (10,000 resamples)",
-    "interim_looks": "report only; no stopping or tuning based on interim results"
+    "interim_looks": "report only; no stopping or tuning based on interim results",
+    "veto_reporting": "Report actual VETO count and VETO rate with a 95% Wilson interval.",
+    "confidence_intervals": "Monthly block bootstrap (blocks = calendar months of signal_time, all 4 assets), 10,000 resamples, 95% percentile interval; per-trade bootstrap reported alongside; block result governs if they differ.",
+    "interpretation": "Pre-registered cases per BOT_RELEASE_POLICY.md v1.5 m\u1ee5c 10: A = AI beneficial (enough VETOs, VETO group worse than PASS, Net Economic Edge 95% CI entirely > 0); B = inconclusive (few/no VETOs or CI includes 0); C = AI harmful (vetoed trades perform well, negative edge). Zero VETOs => no claim of AI filtering benefit."
   },
   "component_sha256_digests": {
     "deploy_stage_a/stage1b_long_ai_observer.py": "a153c9884c59665a9e9feee2716811036a1e1728b9a458edc8e1906de545e57d",
@@ -63,5 +66,20 @@
     "pre_t0_open_tracks": [],
     "launchd_label": "com.cryptobeai.stage1b",
     "pre_activation_sanity_check": "Replay on real Binance 4h data 2026-06-10..2026-12-17 (temp dir, not part of the sample): 31 LONG signals, 31 PASS / 0 VETO, predicted_R 0.42..2.62. Pipeline ran without errors; confirms VETO is rare (threshold 0.356025R)."
-  }
+  },
+  "amendments": [
+    {
+      "id": "A2",
+      "amended_at_utc": "2026-12-17T14:49:30Z",
+      "type": "Evaluation-protocol metadata only. Model, scaler, threshold, features, code and configuration unchanged; component_sha256_digests unchanged; observer not restarted.",
+      "reason": "Sync with BOT_RELEASE_POLICY.md v1.5 (owner decision option (b), 2026-12-17), taken before Stage 1b recorded any SIGNAL.",
+      "previous_evaluation_protocol": {
+        "unit": "one SIGNAL record (decision before outcome) + one OUTCOME record per baseline trade after T0",
+        "sample_minimums": "see BOT_RELEASE_POLICY.md m\u1ee5c 10 (Stage 1b): >= 50 LONG signals with outcomes; VETO minimum under review",
+        "metrics": "AI_FILTER_RESEARCH_FREEZE_v1.md m\u1ee5c 6 (filter precision, tail preservation, avoided loss, opportunity cost, counterfactual efficiency, veto value ratio, regime breakdown) + expectancy and Net Economic Edge with 95% bootstrap CI (10,000 resamples)",
+        "interim_looks": "report only; no stopping or tuning based on interim results"
+      },
+      "signals_recorded_at_amendment": 0
+    }
+  ]
 }
