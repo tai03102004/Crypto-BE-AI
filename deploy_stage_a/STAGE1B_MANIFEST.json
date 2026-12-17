@@ -37,7 +37,7 @@
     "decision_rule": "VETO if predicted_R < threshold else PASS",
     "feature_schema": "v1_combined_23",
     "retraining": "FORBIDDEN during Stage 1b; any model/threshold/feature change starts a new stage version and its data is never pooled with this one",
-    "note": "AI_FILTER_RESEARCH_FREEZE_v1.md lists model and scaler SHA256 values whose digits after the first 16 differ from the files (files: 9d893633631a8044c796..., 82d8548d7f874f06f626...). The artifact files in deploy_stage_a/models and backtest/ai/models are identical and match model_manifest.json; the doc value appears to be a transcription error."
+    "note": "AI_FILTER_RESEARCH_FREEZE_v1.md originally listed model/scaler SHA256 values that differed from the files after the first 16 hex digits; corrected by Amendment A1 (2026-12-17) in that document. The artifacts themselves have a single committed version (4ecc316) matching these hashes."
   },
   "evaluation_protocol": {
     "unit": "one SIGNAL record (decision before outcome) + one OUTCOME record per baseline trade after T0",

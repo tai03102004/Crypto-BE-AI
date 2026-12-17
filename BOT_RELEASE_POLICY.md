@@ -1,7 +1,7 @@
-# BOT_RELEASE_POLICY v1.4
+# BOT_RELEASE_POLICY v1.5
 
 **Trạng thái:** ĐÃ CHỐT (2026-12-17). Quyết định ở mục 10.
-**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10 → v1.3 ghi nhận Stage 1 chỉ có SHORT → v1.4 mở Stage 1b (LONG + AI, 4h)
+**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10 → v1.3 ghi nhận Stage 1 chỉ có SHORT → v1.4 mở Stage 1b (LONG + AI, 4h) → v1.5 chốt ngưỡng Stage 1b theo hướng (b), cách đọc kết quả A/B/C, block bootstrap
 
 **Mục đích:** Tài liệu này quy định:
 - mỗi loại thay đổi code phải kiểm chứng đến mức nào;
@@ -81,13 +81,10 @@ Nếu đến ngày mà chưa đủ mẫu thì **kéo dài Stage, không hạ chu
 | Mẫu | Tối thiểu | Nguồn |
 |---|---|---|
 | Tín hiệu đủ điều kiện (đã đóng, có R thực tế) | **≥ 50** (mục tiêu 100) | Stage B, `AI_FILTER_RESEARCH_FREEZE_v1.md` |
-| Tín hiệu LONG có quyết định AI (PASS + VETO) | ≥ 30 | Chốt v1.2 |
-| Tín hiệu bị VETO đã đóng | **≥ 20** | Chốt v1.2 |
 | Kết quả đánh giá | Đầy đủ cho **từng** tín hiệu | Chốt v1.2 |
 
-- **50** là ngưỡng tối thiểu để **bắt đầu** đánh giá.
-- **30 LONG / 20 VETO** là ngưỡng tối thiểu để đánh giá **sơ bộ** hiệu quả AI.
-- Các ngưỡng này **không** đủ để khẳng định lợi thế thống kê.
+- **50** là ngưỡng tối thiểu để **bắt đầu** đánh giá; con số này **không** đủ để khẳng định lợi thế thống kê.
+- Ngưỡng cho LONG và AI VETO **không** đo ở Stage 1. Chúng thuộc Stage 1b (mục 10). *(v1.2 từng ghi "≥ 30 LONG / ≥ 20 VETO" ở đây; v1.3 phát hiện Stage 1 chỉ có SHORT; v1.5 đã thay bằng ngưỡng của Stage 1b.)*
 
 **Cách tính (định nghĩa trước, không đổi sau khi xem kết quả):**
 - **R** = (giá thoát − giá vào) / (giá vào − SL ban đầu), lấy dấu theo chiều lệnh, **sau phí và slippage ước tính**.
@@ -259,9 +256,8 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 ## 10. Quyết định và ngưỡng kiểm chứng (chốt 2026-12-17)
 
 **Stage 1**
-- Tổng tín hiệu hợp lệ ≥ 50.
-- LONG có quyết định AI ≥ 30.
-- Lệnh bị AI VETO ≥ 20.
+- Tổng tín hiệu SHORT hợp lệ ≥ 50.
+- LONG và AI: xem **Stage 1b** bên dưới.
 - Chưa đủ mẫu thì tiếp tục thu thập, không hạ ngưỡng để kết thúc đúng lịch.
 - Đây là ngưỡng tối thiểu để đánh giá sơ bộ, không phải bằng chứng thống kê đầy đủ.
 
@@ -290,28 +286,45 @@ Stage 1 chỉ có SHORT và không có AI (xem mục 3). Chủ repo đã chọn 
   - Lệnh PASS và lệnh VETO dùng **cùng một quy tắc** vào lệnh, thoát lệnh, phí và slippage, chính là quy tắc của bộ tạo dữ liệu huấn luyện (`backtest/ai/dataset_builder.py`). Đã có test so khớp, và test này đã được kiểm chứng bằng cách cố ý sửa sai code.
 - **Không** huấn luyện lại model, đổi threshold hay đổi feature trong suốt Stage 1b. Bất kỳ thay đổi nào cũng tạo ra một phiên bản Stage mới, và dữ liệu của hai phiên bản **không bao giờ gộp chung**.
 
-**Ngưỡng mẫu của Stage 1b:**
+**Ngưỡng mẫu của Stage 1b** (chốt hướng (b), 2026-12-17):
 
-| Chỉ tiêu | Yêu cầu |
+| Tiêu chí | Quyết định |
 |---|---|
-| Tín hiệu LONG đã có kết quả (PASS + VETO) | ≥ 50 |
-| LONG được PASS | ghi toàn bộ |
-| Lệnh bị VETO | **≥ 20: cần xem lại, xem bên dưới** |
-| Kết quả giả định | đầy đủ cho từng tín hiệu |
-| Khoảng tin cậy bootstrap | 95% |
+| Tín hiệu LONG hợp lệ của baseline | **≥ 50**: cổng thu thập chính |
+| Quyết định AI | Bắt buộc có cho **mọi** tín hiệu (PASS hoặc VETO) |
+| Kết quả giả định | Đầy đủ cho mọi tín hiệu, cùng giả định execution, phí, slippage và thoát lệnh |
+| Số lệnh VETO | **Không có ngưỡng tối thiểu.** Báo số thực tế và tỷ lệ VETO kèm khoảng tin cậy 95% |
+| Hiệu quả AI | Đánh giá riêng; **không** mặc định là AI có ích |
 
-**Vấn đề ngưỡng VETO ≥ 20 (cần chủ repo xem lại):**
+**Lý do bỏ ngưỡng ≥ 20 VETO:** với tỷ lệ VETO lịch sử khoảng 5,7%, 50 tín hiệu chỉ kỳ vọng có khoảng 2,85 lệnh VETO. Đòi 20 VETO trong 50 tín hiệu tương đương tỷ lệ 40%, hoàn toàn không khớp với dữ liệu lịch sử. **Không kéo dài Stage chỉ để đủ một số VETO tùy ý.**
 
-Theo `AI_FILTER_RESEARCH_FREEZE_v1.md`, tỷ lệ VETO lịch sử khoảng **5,7%** (7/123 lệnh OOS trong khoảng 21 tháng, tức khoảng 6 lệnh LONG mỗi tháng cho 4 coin). Với tỷ lệ đó:
-- 50 tín hiệu LONG cần khoảng **8 tháng**, và chỉ có khoảng 3 lệnh VETO;
-- 20 lệnh VETO cần khoảng **350 tín hiệu**, tức khoảng **5 năm**.
+**Lịch sử quyết định:** v1.4 nêu 3 hướng: (a) giữ ≥ 20 VETO, (b) lấy ≥ 50 tín hiệu làm cổng chính, (c) gộp với OOS lịch sử. Chủ repo chọn **(b)** ngày 2026-12-17, **trước** khi Stage 1b có tín hiệu nào (lúc đó có 0 bản ghi SIGNAL kể từ T0).
 
-Các hướng có thể chọn:
-- (a) Giữ ngưỡng ≥ 20 VETO, chấp nhận thời gian rất dài.
-- (b) Đặt mục tiêu chính là ≥ 50 tín hiệu và đánh giá theo cổng "baseline + AI không làm hại". Số VETO chỉ báo kèm khoảng tin cậy, không làm cổng cứng. Cách này đúng với tinh thần mục Stage B của tài liệu freeze.
-- (c) Gộp với dữ liệu OOS lịch sử để đánh giá. Hướng này **không** khuyến nghị, vì làm mất tính "dữ liệu tương lai".
+**Cách đọc kết quả** (đã định nghĩa trước, không đổi sau khi xem số liệu):
 
-Cần chốt **trước** khi xem kết quả Stage 1b. Chốt sau khi đã nhìn số liệu là "model shopping".
+| Trường hợp | Điều kiện | Kết luận |
+|---|---|---|
+| **A: AI có ích** | Có đủ VETO để phân tích; nhóm VETO có kết quả giả định kém hơn nhóm PASS; khoảng tin cậy 95% của Net Economic Edge **nằm hẳn trên 0** | Có thể xem xét AI đạt yêu cầu |
+| **B: chưa kết luận được** | Đủ 50 LONG nhưng rất ít hoặc không có VETO, **hoặc** khoảng tin cậy của Net Economic Edge chứa 0 | Stage 1b đạt ngưỡng thu thập, nhưng **hiệu quả AI chưa được chứng minh** |
+| **C: AI có hại** | Nhóm VETO có kết quả tốt (AI đang chặn lệnh thắng); Net Economic Edge âm | **Không đạt**, cần nghiên cứu lại |
+
+- **0 VETO thì không được tuyên bố AI có ích**, kể cả khi không có lệnh xấu nào lọt qua.
+- Đủ 50 tín hiệu chỉ là đủ dữ liệu, **không phải** bằng chứng AI hiệu quả.
+- **Không** đổi threshold, model hay feature sau khi đã xem kết quả.
+- Nếu là trường hợp B, đó vẫn là một phát hiện có giá trị: hoặc Donchian đã đủ tốt, hoặc model Ridge hiện tại chưa tạo thêm lợi thế kinh tế.
+
+**Các chỉ số báo cáo:**
+
+| Chỉ số | Mục đích |
+|---|---|
+| Baseline expectancy (R) | Hiệu quả chiến lược khi chưa có AI |
+| PASS expectancy | Hiệu quả của các lệnh AI cho qua |
+| VETO counterfactual expectancy | Hiệu quả giả định của các lệnh bị chặn |
+| Net Economic Edge | Giá trị kinh tế AI tạo thêm: `Σ PnL(PASS) − Σ PnL(baseline)` = avoided loss − opportunity cost |
+| Tỷ lệ VETO | Tần suất AI chặn lệnh, kèm khoảng tin cậy Wilson 95% |
+| Các chỉ số ở mục 6 của `AI_FILTER_RESEARCH_FREEZE_v1.md` | Filter precision, tail preservation, counterfactual efficiency, veto value ratio, phân tích theo regime |
+
+**Khoảng tin cậy:** tín hiệu liên tiếp trên cùng một coin có thể phụ thuộc nhau, nên **không** giả định các lệnh độc lập. Dùng **block bootstrap theo tháng dương lịch** (mỗi block gồm mọi tín hiệu có `signal_time` trong cùng tháng, của cả 4 coin), 10.000 lần lấy mẫu, khoảng phân vị 95%. Báo kèm bootstrap thường (theo từng lệnh) để so sánh; khi hai cách khác nhau, lấy kết quả của block bootstrap.
 
 Kiểm tra trước khi kích hoạt: chạy lại quy trình trên dữ liệu 4h thật từ 2026-06-10 đến 2026-12-17, trong thư mục tạm, không tính vào mẫu. Kết quả: **31 tín hiệu LONG, 31 PASS / 0 VETO**. Thực tế còn hiếm VETO hơn con số 5,7% trong tài liệu.
 
