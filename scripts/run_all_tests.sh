@@ -6,6 +6,8 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# Runtime log dir is gitignored; some modules open a log file there on import.
+mkdir -p deploy_stage_a/logs
 PY="${PYTHON:-$ROOT/.venv/bin/python}"
 [ -x "$PY" ] || PY="$(command -v python3)"
 export BINANCE_MODE=DRY_RUN BINANCE_API_KEY= BINANCE_API_SECRET= FUTURES_TESTNET_API_KEY= FUTURES_TESTNET_API_SECRET=

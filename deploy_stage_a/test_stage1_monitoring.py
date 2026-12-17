@@ -68,13 +68,66 @@ class TestStage1Monitoring(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-    def test_stale_lock_vs_unknown_lock_in_wrapper(self):
-        """Verify wrapper handles unknown-owner lock fail-closed and aborts if live PID exists."""
-        wrapper = Path("deploy_stage_a/stage1_launchd_wrapper.sh")
-        self.assertTrue(wrapper.exists())
-        proc = subprocess.run(["bash", str(wrapper)], capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0)
-        self.assertIn("[ABORT]", proc.stderr)
+    # ------------------------------------------------------------------
+    # Launchd wrapper: always exercised on a SANDBOXED copy. The real wrapper
+    # (and the real observer) must never be started by a test: the previous
+    # version of this test ran the real wrapper and only passed because the
+    # live Stage 1 was running; without it, it would have launched Stage 1.
+    # ------------------------------------------------------------------
+    def _sandbox_wrapper(self, root: Path, token: str) -> Path:
+        src = Path("deploy_stage_a/stage1_launchd_wrapper.sh").read_text()
+        fake_py = root / "fake_python.sh"
+        fake_py.write_text("#!/bin/bash\necho \"FAKE_OBSERVER_STARTED $*\" >> \"$(dirname \"$0\")/started.log\"\n")
+        fake_py.chmod(0o755)
+        sbx = (src.replace('REPO_ROOT="/Users/macbookpro14m1pro/Crypto-BE-AI"', f'REPO_ROOT="{root}"')
+                  .replace('PYTHON_BIN="${REPO_ROOT}/.venv/bin/python3"', f'PYTHON_BIN="{fake_py}"')
+                  .replace("exec /usr/bin/caffeinate -dimsu ", "exec ")
+                  .replace("stage1_shadow_observer", token))
+        self.assertNotIn("/Users/macbookpro14m1pro", sbx)
+        exec_lines = [l for l in sbx.splitlines() if l.startswith("exec ")]
+        self.assertEqual(exec_lines, [f'exec "${{PYTHON_BIN}}" -m deploy_stage_a.{token} --interval 60'])
+        self.assertNotIn("stage1_shadow_observer", sbx)
+        w = root / "wrapper.sh"
+        w.write_text(sbx)
+        (root / "deploy_stage_a" / "logs").mkdir(parents=True)
+        return w
+
+    def test_wrapper_unknown_owner_lock_fails_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            w = self._sandbox_wrapper(root, f"sbx_obs_{os.getpid()}_a")
+            (root / "deploy_stage_a" / "logs" / "stage1_observer.lock").mkdir()   # lock without owner.pid
+            proc = subprocess.run(["bash", str(w)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("unknown owner", proc.stderr)
+            self.assertFalse((root / "started.log").exists())
+
+    def test_wrapper_aborts_when_observer_already_running(self):
+        token = f"sbx_obs_{os.getpid()}_b"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            w = self._sandbox_wrapper(root, token)
+            live = subprocess.Popen(["python3", "-c", "import time; time.sleep(30)", f"deploy_stage_a.{token}"])
+            try:
+                proc = subprocess.run(["bash", str(w)], capture_output=True, text=True, timeout=30)
+            finally:
+                live.kill()
+                live.wait()
+            self.assertEqual(proc.returncode, 0)
+            self.assertIn("[ABORT]", proc.stderr)
+            self.assertFalse((root / "started.log").exists())
+
+    def test_wrapper_recovers_stale_lock_and_starts(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            w = self._sandbox_wrapper(root, f"sbx_obs_{os.getpid()}_c")
+            lock = root / "deploy_stage_a" / "logs" / "stage1_observer.lock"
+            lock.mkdir()
+            (lock / "owner.pid").write_text("999999")                        # dead owner
+            proc = subprocess.run(["bash", str(w)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("FAKE_OBSERVER_STARTED", (root / "started.log").read_text())
+            self.assertIn("RECOVER_STALE_LOCK", (root / "deploy_stage_a" / "logs" / "stage1_launchd_lifecycle.log").read_text())
 
 
 if __name__ == "__main__":
