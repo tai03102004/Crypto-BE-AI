@@ -1,7 +1,7 @@
-# BOT_RELEASE_POLICY v1.1
+# BOT_RELEASE_POLICY v1.2
 
-**Trạng thái:** DRAFT. Chủ repo cần chốt các mục ở phần 10.
-**Cập nhật:** 2026-12-17 (v1.1 bổ sung góp ý review)
+**Trạng thái:** ĐÃ CHỐT (2026-12-17). Quyết định ở mục 10.
+**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10
 
 **Mục đích:** Tài liệu này quy định:
 - mỗi loại thay đổi code phải kiểm chứng đến mức nào;
@@ -37,7 +37,11 @@ Nếu có mâu thuẫn, hai tài liệu đó thắng.
 **Quy tắc:**
 - Một PR mang **cấp cao nhất** trong các thay đổi nó chứa. **Không được chia nhỏ PR để né mức kiểm chứng.** Nhiều PR liên quan đến cùng một tính năng thì tính chung một cấp.
 - Mỗi bản sửa lỗi phải có test **fail trên code cũ và pass trên code mới**.
-- Các mốc soak 24h và 72h là **ngưỡng vận hành tối thiểu**, không phải bằng chứng thống kê rằng hệ thống an toàn. Soak chỉ đạt khi trong suốt thời gian chạy không phát sinh sự cố mới mức P0 hoặc P1 (xem mục 7).
+- **Quy tắc soak:**
+  1. Đồng hồ soak chỉ bắt đầu khi phiên bản mới **đã triển khai và đã qua các test bắt buộc**.
+  2. Phát hiện P0 hoặc P1 (mục 7) trong lúc soak: sửa lỗi rồi **chạy lại soak từ đầu**.
+  3. Máy chủ mất kết nối hoặc bot ngừng ngoài dự kiến trong lúc soak: phải đánh giá lại khoảng soak đó còn hợp lệ không, và ghi lý do.
+  4. Soak **không thay thế** số lượng giao dịch tối thiểu hay kiểm thử tình huống lỗi. Các mốc 24h/72h là ngưỡng vận hành, không phải bằng chứng thống kê.
 - Thay đổi C0–C3 trên bot chính **không** reset Stage 1, vì Stage 1 chỉ ghi tín hiệu và không dùng code execution.
 - Không sửa code của một Stage **khi Stage đó đang chạy**. Bản sửa được ghi vào backlog (mục 9) và áp dụng sau khi Stage kết thúc. Ngoại lệ duy nhất là lỗi P0 trên tài khoản đang chạy: dừng Stage, sửa, ghi sự cố, rồi ghi phiên bản mới theo mục 2.
 
@@ -75,11 +79,17 @@ Nếu đến ngày mà chưa đủ mẫu thì **kéo dài Stage, không hạ chu
 | Mẫu | Tối thiểu | Nguồn |
 |---|---|---|
 | Tín hiệu đủ điều kiện (đã đóng, có R thực tế) | **≥ 50** (mục tiêu 100) | Stage B, `AI_FILTER_RESEARCH_FREEZE_v1.md` |
-| Tín hiệu LONG có quyết định AI (PASS + VETO) | ≥ 30 | Đề xuất, chờ chốt |
-| Tín hiệu bị VETO đã đóng | ≥ 10 | Đề xuất, chờ chốt |
+| Tín hiệu LONG có quyết định AI (PASS + VETO) | ≥ 30 | Chốt v1.2 |
+| Tín hiệu bị VETO đã đóng | **≥ 20** | Chốt v1.2 |
+| Kết quả đánh giá | Đầy đủ cho **từng** tín hiệu | Chốt v1.2 |
+
+- **50** là ngưỡng tối thiểu để **bắt đầu** đánh giá.
+- **30 LONG / 20 VETO** là ngưỡng tối thiểu để đánh giá **sơ bộ** hiệu quả AI.
+- Các ngưỡng này **không** đủ để khẳng định lợi thế thống kê.
 
 **Cách tính (định nghĩa trước, không đổi sau khi xem kết quả):**
-- **R** = (giá thoát − giá vào) / (giá vào − SL ban đầu), lấy dấu theo chiều lệnh, **sau phí ước tính**.
+- **R** = (giá thoát − giá vào) / (giá vào − SL ban đầu), lấy dấu theo chiều lệnh, **sau phí và slippage ước tính**.
+- **Lệnh bị VETO và lệnh được duyệt dùng chung một quy tắc** vào/ra giả định, phí và slippage. Không so sánh kết quả thực tế của lệnh được duyệt với kết quả lý tưởng của lệnh bị chặn.
 - **Expectancy** = R trung bình trên mọi tín hiệu đủ điều kiện. Báo kèm **khoảng tin cậy 95% bằng bootstrap** (10.000 lần lấy mẫu).
 - **Max drawdown**: tính trên đường vốn mô phỏng, với rủi ro cố định mỗi lệnh như cấu hình của bot.
 - **Hiệu quả AI** dùng các chỉ số của Stage B: R trung bình của nhóm bị VETO, số lần VETO sai, số lệnh thắng lớn bị chặn (≥ +2R, +5R, +10R), Net Economic Edge. Báo kèm khoảng tin cậy.
@@ -96,17 +106,49 @@ Nếu đến ngày mà chưa đủ mẫu thì **kéo dài Stage, không hạ chu
 
 **Kiểm chứng gì:** bot thực thi đúng thiết kế. Lãi hay lỗ trên testnet **không** phải tiêu chí.
 
-**Checklist hoàn thành** (đề xuất, chờ chốt):
-- [ ] Chạy liên tục ≥ 30 ngày.
-- [ ] ≥ 3 lệnh đã đóng hoàn chỉnh (vào lệnh → chạm SL hoặc thoát lệnh).
-- [ ] Sổ của bot khớp với `/income` của sàn: chênh lệch $0 khi kết thúc. Không có chỗ lệch nào chưa giải thích được.
-- [ ] **Không lúc nào** có vị thế thiếu SL trên sàn quá 1 chu kỳ.
-- [ ] Mọi SL đúng chiều đóng lệnh và dùng `closePosition`.
-- [ ] Không có lệnh trùng trên cùng một coin.
-- [ ] Reconciliation tự phát hiện và sửa chỗ lệch, không cần can thiệp tay.
-- [ ] Restart bot (kill, reboot máy) không gây vào lệnh hay đóng lệnh ngoài ý muốn.
-- [ ] Mất mạng hoặc API timeout không làm bot mất kiểm soát vị thế.
-- [ ] Không còn sự cố P0 hoặc P1 nào chưa xử lý.
+**Checklist hoàn thành** (chốt v1.2). Stage 2 chỉ được đánh dấu **hoàn thành** khi **mọi** mục dưới đây đạt:
+
+**A. Order execution**
+- [ ] Mở vị thế thành công.
+- [ ] Quantity và price làm tròn đúng theo Binance filters (step size, tick size).
+- [ ] SL được đặt ngay sau khi mở vị thế, và đúng chiều LONG/SHORT.
+- [ ] Không lúc nào có vị thế thiếu SL trên sàn quá 1 chu kỳ.
+- [ ] Không mở trùng vị thế trên cùng một coin.
+
+**B. Position management**
+- [ ] Đóng vị thế thành công.
+- [ ] Chỉ hủy SL sau khi sàn xác nhận vị thế đã đóng.
+- [ ] Không nhận nhầm orphan stop.
+- [ ] Không để lại SL mồ côi sau khi đóng vị thế.
+- [ ] Partial fill: xử lý đúng nếu execution path có hỗ trợ; nếu không hỗ trợ thì ghi rõ là ngoài phạm vi.
+
+**C. Fault tolerance**
+- [ ] API timeout không tạo lệnh trùng.
+- [ ] Mất mạng không làm bot mất kiểm soát vị thế.
+- [ ] Restart bot không tạo giao dịch ngoài ý muốn.
+- [ ] Reconciliation phát hiện và xử lý chỗ lệch.
+- [ ] Kill switch chặn lệnh mới khi được kích hoạt.
+
+**D. Data integrity**
+- [ ] Bỏ qua tín hiệu quá cũ.
+- [ ] Sổ của bot khớp `/income` của sàn: chênh lệch $0 khi kết thúc.
+- [ ] `/income` lấy đủ dữ liệu qua phân trang.
+- [ ] State phục hồi đúng sau restart.
+- [ ] Stage 2 có manifest và commit hash (mục 2).
+
+**E. Operational stability**
+- [ ] Heartbeat hoạt động.
+- [ ] Watchdog hoạt động.
+- [ ] Cảnh báo Telegram hoạt động.
+- [ ] Không còn sự cố P0 hoặc P1 chưa giải quyết.
+- [ ] Log không có chỗ lệch nào chưa giải thích.
+
+**Tối thiểu về thời gian và số lệnh:** chạy liên tục ≥ 30 ngày và ≥ 3 lệnh đã đóng hoàn chỉnh.
+
+**Cách hoàn thành checklist mà không phá Stage 2 đang chạy:**
+- **Vòng hiện tại** (SHORT 4h, đến khoảng 2027-01-06) chứng minh các mục có thể quan sát thụ động.
+- Một số mục cần **sửa code** (`/income` phân trang, manifest, các bản sửa C2) hoặc cần **cố ý gây sự cố** (kill switch, Telegram lỗi, mất Internet). Các mục này làm trong **vòng TESTNET bổ sung** sau khi vòng hiện tại kết thúc. Không chèn code mới vào giữa vòng đang chạy.
+- Stage 2 chỉ **hoàn thành** khi cả hai vòng cùng phủ đủ checklist.
 
 **Giới hạn đã biết:** Stage 2 hiện chỉ chạy **SHORT, khung 4h**. Nó chưa kiểm chứng:
 - execution của lệnh LONG;
@@ -177,7 +219,7 @@ Chỉ xem xét LIVE khi **tất cả** đạt.
 - [ ] Các bản sửa execution đã được port sang đúng code sẽ chạy LIVE và đã kiểm chứng ở mức C2.
 
 **Bảo mật**
-- [ ] API key cũ từng lộ trong git (commit `aa97302`) **đã bị thu hồi**. Việc này nên làm ngay, không đợi đến lúc LIVE.
+- [ ] Mọi secret từng lộ trong git (commit `aa97302`, xem mục 10) **đã bị thu hồi**. Không dùng lại secret nào từng bị lộ.
 - [ ] Key LIVE mới chỉ có quyền Futures trading, **tắt quyền Withdraw**, giới hạn IP về máy chủ chạy bot.
 - [ ] `.env` không nằm trong git và có quyền file 600.
 
@@ -211,9 +253,31 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 
 ---
 
-## 10. Cần chủ repo chốt
+## 10. Quyết định và ngưỡng kiểm chứng (chốt 2026-12-17)
 
-- [ ] Ngưỡng mẫu Stage 1: ≥ 30 tín hiệu LONG có quyết định AI, ≥ 10 tín hiệu bị VETO.
-- [ ] Checklist Stage 2 (mục 4).
-- [ ] Mốc soak: C1 và C2 là 24h, C3 là 72h.
-- [ ] Thu hồi API key cũ (`aa97302`). **Làm ngay.**
+**Stage 1**
+- Tổng tín hiệu hợp lệ ≥ 50.
+- LONG có quyết định AI ≥ 30.
+- Lệnh bị AI VETO ≥ 20.
+- Chưa đủ mẫu thì tiếp tục thu thập, không hạ ngưỡng để kết thúc đúng lịch.
+- Đây là ngưỡng tối thiểu để đánh giá sơ bộ, không phải bằng chứng thống kê đầy đủ.
+
+**Stage 2**
+- Hoàn thành khi **toàn bộ** checklist A–E ở mục 4 đạt.
+- Các kịch bản có thể làm gián đoạn vòng đang chạy được chuyển sang vòng TESTNET bổ sung sau khi vòng hiện tại kết thúc.
+
+**Soak**
+- C1: DRY_RUN ≥ 24h.
+- C2: TESTNET round-trip + soak ≥ 24h.
+- C3: TESTNET mở rộng + soak ≥ 72h.
+- C4: quy trình Stage 1 + Stage 2 đầy đủ.
+- Soak là ngưỡng vận hành, không thay thế kiểm thử chức năng hay bằng chứng thống kê. Gặp P0 hoặc P1 thì sửa và đánh giá lại soak (mục 1).
+
+**Bảo mật: secret bị lộ trong commit `aa97302`**
+
+Kiểm tra lịch sử git ngày 2026-12-17 (chỉ so tên biến, không in giá trị):
+- File `.env` bị commit trong `aa97302` chứa `OPENAI_API_KEY`, `MONGO_URL`, `COINGECKO_API_KEY`, `TAAPI_API_KEY`, `IOINTELLIGENCE_API_KEY`, `SESSION_SECRET`.
+- **Không có Binance API key nào.** Các dòng `BINANCE_API_KEY` / `BINANCE_API_SECRET` từng xuất hiện trong lịch sử đều để trống (`.env.example`, commit `ccdedc8`).
+- Không secret nào trong số đó còn được dùng trong `.env` hiện tại, nên thu hồi chúng không làm gián đoạn bot.
+
+**Việc cần làm ngay:** thu hồi hoặc đổi các secret trên ở từng nhà cung cấp: OpenAI, MongoDB (đổi mật khẩu user DB), CoinGecko, TAAPI, IO Intelligence. Không dùng lại các secret này ở bất kỳ môi trường nào. Lịch sử git công khai vẫn giữ bản lộ, nên thu hồi là bắt buộc, không thể chỉ xóa khỏi repo.
