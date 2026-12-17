@@ -1,7 +1,7 @@
-# BOT_RELEASE_POLICY v1.2
+# BOT_RELEASE_POLICY v1.3
 
 **Trạng thái:** ĐÃ CHỐT (2026-12-17). Quyết định ở mục 10.
-**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10
+**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10 → v1.3 ghi nhận Stage 1 chỉ có SHORT, mở quyết định về nguồn dữ liệu LONG/VETO
 
 **Mục đích:** Tài liệu này quy định:
 - mỗi loại thay đổi code phải kiểm chứng đến mức nào;
@@ -68,7 +68,9 @@ Mỗi Stage phải ghi lại các thông tin sau, khi bắt đầu và mỗi khi
 
 ## 3. Stage 1: Shadow Validation
 
-**Kiểm chứng gì:** tín hiệu, feature và quyết định VETO của AI trên dữ liệu thực, không giao dịch.
+**Kiểm chứng gì:** tín hiệu breakdown SHORT 4h của chiến lược baseline trên dữ liệu thực, không giao dịch.
+
+> **Giới hạn phát hiện ngày 2026-12-17:** Stage 1 observer (`stage1_shadow_observer.py`) **chỉ phát hiện SHORT** (`close < lower_55`) và **không gọi model AI**. Vì vậy Stage 1 **không thể** tạo ra tín hiệu LONG hay quyết định VETO. Hai ngưỡng "LONG có quyết định AI ≥ 30" và "VETO ≥ 20" ở bảng dưới **cần một nguồn dữ liệu khác**; xem mục 10, phần "Chưa chốt".
 
 **Hoàn thành khi đạt CẢ HAI điều kiện:**
 1. Đã đến ngày kết thúc theo kế hoạch: khoảng 2027-02-19.
@@ -249,7 +251,8 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 - Tạo manifest phiên bản cho Stage 2 và Stage 2b (mục 2).
 - Viết biên bản thử có chủ đích cho các kịch bản "Chưa kiểm chứng" ở mục 5.
 - Viết script đánh giá Stage 1 theo đúng định nghĩa ở mục 3, **trước khi** xem kết quả.
-- Ký lại manifest Stage 1 nếu có file thuộc freeze thay đổi.
+- ~~Ký lại manifest Stage 1~~: đã làm, manifest v1.0.3 (2026-12-17).
+- Stage 1 log có các dòng "STATE AMNESIA" vào giờ chạy test (ví dụ 2026-12-15 07:24–08:12 JST). Cần kiểm tra xem logger của test có ghi chung vào `stage1_shadow_observer.log` không (C0).
 
 ---
 
@@ -272,6 +275,19 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 - C3: TESTNET mở rộng + soak ≥ 72h.
 - C4: quy trình Stage 1 + Stage 2 đầy đủ.
 - Soak là ngưỡng vận hành, không thay thế kiểm thử chức năng hay bằng chứng thống kê. Gặp P0 hoặc P1 thì sửa và đánh giá lại soak (mục 1).
+
+**Chưa chốt: nguồn dữ liệu cho LONG + AI VETO** (phát hiện 2026-12-17)
+
+Stage 1 chỉ có SHORT và không có AI (xem mục 3), nên hiện **không có tiến trình nào** thu thập dữ liệu LONG + AI VETO theo đúng giao thức đã freeze:
+- Bot chính chạy DRY_RUN soak có ghi quyết định AI cho LONG: từ 2026-12-15 đến 2026-12-17 có 11 lệnh trên khung 15m và 4 lệnh trên khung 1h, tất cả đều PASS, chưa có VETO nào.
+- Nhưng soak **không phải** thí nghiệm đã freeze: code của soak thay đổi theo từng PR, và chạy nhiều khung 15m/1h/4h.
+
+Các lựa chọn cần chủ repo quyết định:
+1. Mở một **Stage 1b**: shadow LONG + AI VETO trên khung 4h, có manifest freeze riêng. Chạy song song, không đụng vào Stage 1.
+2. Dùng telemetry của DRY_RUN soak, chỉ lấy khung 4h, sau khi khóa phiên bản code (C4).
+3. Gộp việc này vào Stage 2b (testnet LONG + AI VETO) và chấp nhận thu mẫu chậm hơn.
+
+Cho đến khi chốt, ngưỡng "≥ 30 LONG / ≥ 20 VETO" **chưa có nguồn dữ liệu** để đạt.
 
 **Bảo mật: secret bị lộ trong commit `aa97302`**
 

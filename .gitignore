@@ -53,3 +53,6 @@ deploy_stage_a/logs/
 !.env.example
 
 stage2_dev/logs/
+
+# Stage 2 evidence snapshots (account data; kept local)
+stage2_dev/evidence/
