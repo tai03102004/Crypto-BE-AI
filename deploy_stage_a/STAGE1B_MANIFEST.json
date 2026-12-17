@@ -2,7 +2,7 @@
   "manifest_version": "1b-1.0.0",
   "stage": "1b",
   "title": "LONG + frozen Ridge AI negative-veto shadow validation (4h)",
-  "status": "FROZEN_PENDING_ACTIVATION",
+  "status": "ACTIVE",
   "signed_at_utc": "2026-12-17T14:34:16Z",
   "code_commit": "e5d2116e31c7a3a0a81a4e61fcb4c59cfa78d488",
   "policy_reference": "BOT_RELEASE_POLICY.md v1.3+ (m\u1ee5c 2, 3, 10); AI_FILTER_RESEARCH_FREEZE_v1.md (Stage B, m\u1ee5c 5-6)",
@@ -55,5 +55,13 @@
     "backtest/strategies/donchian_breakout.py": "0774ce4bbc56da31ace36096f3bae0ea2017f17c0bd154659aaba53c4c09d267",
     "backtest/engine/costs.py": "a2540e8b27c32119ac7e948cc9f94b70d5ebf7d4cd3bf2ef5ce73c7f5633e6b0"
   },
-  "activation": null
+  "activation": {
+    "activated_at_utc": "2026-12-17T14:35:03Z",
+    "pid": 29102,
+    "t0_candle": "2026-12-17 12:00:00+00:00",
+    "replayed_through": "2026-12-17 08:00:00+00:00",
+    "pre_t0_open_tracks": [],
+    "launchd_label": "com.cryptobeai.stage1b",
+    "pre_activation_sanity_check": "Replay on real Binance 4h data 2026-06-10..2026-12-17 (temp dir, not part of the sample): 31 LONG signals, 31 PASS / 0 VETO, predicted_R 0.42..2.62. Pipeline ran without errors; confirms VETO is rare (threshold 0.356025R)."
+  }
 }

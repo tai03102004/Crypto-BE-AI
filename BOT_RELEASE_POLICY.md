@@ -1,7 +1,7 @@
-# BOT_RELEASE_POLICY v1.3
+# BOT_RELEASE_POLICY v1.4
 
 **Trạng thái:** ĐÃ CHỐT (2026-12-17). Quyết định ở mục 10.
-**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10 → v1.3 ghi nhận Stage 1 chỉ có SHORT, mở quyết định về nguồn dữ liệu LONG/VETO
+**Lịch sử:** v1.0 bản nháp → v1.1 bổ sung góp ý review → v1.2 chốt ngưỡng mục 10 → v1.3 ghi nhận Stage 1 chỉ có SHORT → v1.4 mở Stage 1b (LONG + AI, 4h)
 
 **Mục đích:** Tài liệu này quy định:
 - mỗi loại thay đổi code phải kiểm chứng đến mức nào;
@@ -70,7 +70,7 @@ Mỗi Stage phải ghi lại các thông tin sau, khi bắt đầu và mỗi khi
 
 **Kiểm chứng gì:** tín hiệu breakdown SHORT 4h của chiến lược baseline trên dữ liệu thực, không giao dịch.
 
-> **Giới hạn phát hiện ngày 2026-12-17:** Stage 1 observer (`stage1_shadow_observer.py`) **chỉ phát hiện SHORT** (`close < lower_55`) và **không gọi model AI**. Vì vậy Stage 1 **không thể** tạo ra tín hiệu LONG hay quyết định VETO. Hai ngưỡng "LONG có quyết định AI ≥ 30" và "VETO ≥ 20" ở bảng dưới **cần một nguồn dữ liệu khác**; xem mục 10, phần "Chưa chốt".
+> **Giới hạn phát hiện ngày 2026-12-17:** Stage 1 observer (`stage1_shadow_observer.py`) **chỉ phát hiện SHORT** (`close < lower_55`) và **không gọi model AI**. Vì vậy hai ngưỡng "LONG có quyết định AI" và "VETO" ở bảng dưới được đo ở **Stage 1b** (xem mục 10), không phải ở Stage 1.
 
 **Hoàn thành khi đạt CẢ HAI điều kiện:**
 1. Đã đến ngày kết thúc theo kế hoạch: khoảng 2027-02-19.
@@ -252,7 +252,7 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 - Viết biên bản thử có chủ đích cho các kịch bản "Chưa kiểm chứng" ở mục 5.
 - Viết script đánh giá Stage 1 theo đúng định nghĩa ở mục 3, **trước khi** xem kết quả.
 - ~~Ký lại manifest Stage 1~~: đã làm, manifest v1.0.3 (2026-12-17).
-- Stage 1 log có các dòng "STATE AMNESIA" vào giờ chạy test (ví dụ 2026-12-15 07:24–08:12 JST). Cần kiểm tra xem logger của test có ghi chung vào `stage1_shadow_observer.log` không (C0).
+- Stage 1 log có các dòng "STATE AMNESIA" vào giờ chạy test. **Đã xác định nguyên nhân:** `stage1_shadow_observer.py` gọi `logging.basicConfig(FileHandler(...))` ngay khi được import, nên test nào import nó cũng ghi vào log thật. Lỗi này chỉ làm bẩn log, dữ liệu không bị ảnh hưởng. Sửa sau khi Stage 1 kết thúc (C0). Stage 1b không mắc lỗi này.
 
 ---
 
@@ -276,18 +276,46 @@ Quyết định có LIVE hay không, và quy mô bao nhiêu, là của chủ rep
 - C4: quy trình Stage 1 + Stage 2 đầy đủ.
 - Soak là ngưỡng vận hành, không thay thế kiểm thử chức năng hay bằng chứng thống kê. Gặp P0 hoặc P1 thì sửa và đánh giá lại soak (mục 1).
 
-**Chưa chốt: nguồn dữ liệu cho LONG + AI VETO** (phát hiện 2026-12-17)
+**Stage 1b: LONG + AI VETO** (chốt 2026-12-17)
 
-Stage 1 chỉ có SHORT và không có AI (xem mục 3), nên hiện **không có tiến trình nào** thu thập dữ liệu LONG + AI VETO theo đúng giao thức đã freeze:
-- Bot chính chạy DRY_RUN soak có ghi quyết định AI cho LONG: từ 2026-12-15 đến 2026-12-17 có 11 lệnh trên khung 15m và 4 lệnh trên khung 1h, tất cả đều PASS, chưa có VETO nào.
-- Nhưng soak **không phải** thí nghiệm đã freeze: code của soak thay đổi theo từng PR, và chạy nhiều khung 15m/1h/4h.
+Stage 1 chỉ có SHORT và không có AI (xem mục 3). Chủ repo đã chọn mở **Stage 1b** riêng.
 
-Các lựa chọn cần chủ repo quyết định:
-1. Mở một **Stage 1b**: shadow LONG + AI VETO trên khung 4h, có manifest freeze riêng. Chạy song song, không đụng vào Stage 1.
-2. Dùng telemetry của DRY_RUN soak, chỉ lấy khung 4h, sau khi khóa phiên bản code (C4).
-3. Gộp việc này vào Stage 2b (testnet LONG + AI VETO) và chấp nhận thu mẫu chậm hơn.
+- **Phạm vi:** Donchian 55/20, khung 4h, **chỉ LONG**, dùng model Ridge đã freeze, chỉ chạy shadow.
+- **Độc lập với Stage 1:** process, state và log riêng (`deploy_stage_a/logs/stage1b/`).
+  - Chỉ dùng dữ liệu public, không có key, không có code đặt lệnh.
+  - Không đụng vào code, state hay manifest của Stage 1.
+- **Code:** `deploy_stage_a/stage1b_long_ai_observer.py`. **Manifest:** `deploy_stage_a/STAGE1B_MANIFEST.json`, ghi commit, hash model và scaler, hash code, cấu hình.
+  - Observer **từ chối chạy** nếu file trên đĩa lệch khỏi manifest.
+- **Ghi mọi tín hiệu LONG của baseline trước khi AI quyết định.** Bản ghi SIGNAL (PASS hoặc VETO) được viết trước, bản ghi OUTCOME viết sau.
+  - Lệnh PASS và lệnh VETO dùng **cùng một quy tắc** vào lệnh, thoát lệnh, phí và slippage, chính là quy tắc của bộ tạo dữ liệu huấn luyện (`backtest/ai/dataset_builder.py`). Đã có test so khớp, và test này đã được kiểm chứng bằng cách cố ý sửa sai code.
+- **Không** huấn luyện lại model, đổi threshold hay đổi feature trong suốt Stage 1b. Bất kỳ thay đổi nào cũng tạo ra một phiên bản Stage mới, và dữ liệu của hai phiên bản **không bao giờ gộp chung**.
 
-Cho đến khi chốt, ngưỡng "≥ 30 LONG / ≥ 20 VETO" **chưa có nguồn dữ liệu** để đạt.
+**Ngưỡng mẫu của Stage 1b:**
+
+| Chỉ tiêu | Yêu cầu |
+|---|---|
+| Tín hiệu LONG đã có kết quả (PASS + VETO) | ≥ 50 |
+| LONG được PASS | ghi toàn bộ |
+| Lệnh bị VETO | **≥ 20: cần xem lại, xem bên dưới** |
+| Kết quả giả định | đầy đủ cho từng tín hiệu |
+| Khoảng tin cậy bootstrap | 95% |
+
+**Vấn đề ngưỡng VETO ≥ 20 (cần chủ repo xem lại):**
+
+Theo `AI_FILTER_RESEARCH_FREEZE_v1.md`, tỷ lệ VETO lịch sử khoảng **5,7%** (7/123 lệnh OOS trong khoảng 21 tháng, tức khoảng 6 lệnh LONG mỗi tháng cho 4 coin). Với tỷ lệ đó:
+- 50 tín hiệu LONG cần khoảng **8 tháng**, và chỉ có khoảng 3 lệnh VETO;
+- 20 lệnh VETO cần khoảng **350 tín hiệu**, tức khoảng **5 năm**.
+
+Các hướng có thể chọn:
+- (a) Giữ ngưỡng ≥ 20 VETO, chấp nhận thời gian rất dài.
+- (b) Đặt mục tiêu chính là ≥ 50 tín hiệu và đánh giá theo cổng "baseline + AI không làm hại". Số VETO chỉ báo kèm khoảng tin cậy, không làm cổng cứng. Cách này đúng với tinh thần mục Stage B của tài liệu freeze.
+- (c) Gộp với dữ liệu OOS lịch sử để đánh giá. Hướng này **không** khuyến nghị, vì làm mất tính "dữ liệu tương lai".
+
+Cần chốt **trước** khi xem kết quả Stage 1b. Chốt sau khi đã nhìn số liệu là "model shopping".
+
+Kiểm tra trước khi kích hoạt: chạy lại quy trình trên dữ liệu 4h thật từ 2026-06-10 đến 2026-12-17, trong thư mục tạm, không tính vào mẫu. Kết quả: **31 tín hiệu LONG, 31 PASS / 0 VETO**. Thực tế còn hiếm VETO hơn con số 5,7% trong tài liệu.
+
+**Kích hoạt:** 2026-12-17 14:35 UTC, T0 là cây nến 2026-12-17 12:00 UTC, launchd label `com.cryptobeai.stage1b`.
 
 **Bảo mật: secret bị lộ trong commit `aa97302`**
 
