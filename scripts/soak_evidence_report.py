@@ -9,6 +9,9 @@ Checks, for the currently running soak process:
   - heartbeat freshness, kill-switch state, loop errors in stdout.
 
 Usage: .venv/bin/python scripts/soak_evidence_report.py [--hours 72] [--out deploy_stage_a/logs/dryrun_soak/soak_evidence.json]
+       --start/--end (ISO UTC) evaluate a completed past window instead of the running process
+       (e.g. after a reboot restarted the soak). In that mode the live-heartbeat checks are
+       skipped: process continuity inside the window must be evidenced separately.
 Exit code 0 = soak satisfied, 1 = not (yet) satisfied.
 """
 import argparse
@@ -45,12 +48,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=72.0)
     ap.add_argument("--out", default=str(LOG / "soak_evidence.json"))
+    ap.add_argument("--start", help="ISO UTC start of a completed past window")
+    ap.add_argument("--end", help="ISO UTC end of that window (default: start + hours)")
     a = ap.parse_args()
     now = datetime.now(timezone.utc)
+    historical = a.start is not None
 
     pids = [p for p in sh("pgrep", "-f", PATTERN).split() if p]
     start = None
-    if pids:
+    if historical:
+        start = datetime.fromisoformat(a.start).astimezone(timezone.utc)
+    elif pids:
         lstart = sh("ps", "-p", pids[0], "-o", "lstart=")
         start = datetime.strptime(lstart, "%a %b %d %H:%M:%S %Y").astimezone(timezone.utc)
 
@@ -58,7 +66,12 @@ def main():
     if start is None:
         problems.append("soak process not running")
         start = now
-    hours = (now - start).total_seconds() / 3600
+    end = now
+    if historical:
+        end = datetime.fromisoformat(a.end).astimezone(timezone.utc) if a.end else start + timedelta(hours=a.hours)
+        if end > now:
+            problems.append("window end is in the future")
+    hours = (end - start).total_seconds() / 3600
 
     # The running process loaded the files as they were on disk at start. They are the code under
     # test if none was modified after start and the working tree equals HEAD for all of them.
@@ -79,7 +92,7 @@ def main():
                 ts = datetime.fromisoformat(d["timestamp"])
             except (ValueError, KeyError):
                 continue
-            if ts < start:
+            if ts < start or ts > end:
                 continue
             t = d.get("incident_type", "?")
             counts[t] = counts.get(t, 0) + 1
@@ -94,11 +107,13 @@ def main():
 
     hb = json.loads((LOG / "live_runner_heartbeat.json").read_text()) if (LOG / "live_runner_heartbeat.json").exists() else {}
     hb_age = (now - datetime.fromisoformat(hb["timestamp_utc"])).total_seconds() if hb.get("timestamp_utc") else None
-    if hb_age is None or hb_age > 15 * 60:
+    if historical:
+        notes.append("historical window: live heartbeat/kill-switch checks skipped; evidence process continuity separately")
+    elif hb_age is None or hb_age > 15 * 60:
         problems.append(f"heartbeat stale or missing (age={hb_age})")
-    if hb.get("kill_switch_tripped"):
+    if not historical and hb.get("kill_switch_tripped"):
         problems.append("kill switch tripped")
-    if hb.get("status") not in (None, "OK"):
+    if not historical and hb.get("status") not in (None, "OK"):
         problems.append(f"heartbeat status {hb.get('status')}")
 
     loop_errors = sum(1 for l in (LOG / "daemon_stdout.log").read_text(errors="replace").splitlines()
@@ -111,6 +126,8 @@ def main():
         "generated_at_utc": now.isoformat(),
         "required_hours": a.hours,
         "soak_start_utc": start.isoformat(),
+        "soak_end_utc": end.isoformat(),
+        "historical_window": historical,
         "elapsed_hours": round(hours, 2),
         "eta_utc": (start + timedelta(hours=a.hours)).isoformat(),
         "code_commit_at_report": sh("git", "rev-parse", "--short", "HEAD"),
