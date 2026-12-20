@@ -8,6 +8,12 @@ Sends a Telegram alert when a stage goes DOWN, a reminder every REMIND_HOURS
 while it stays down, and a RECOVERED message when it comes back. Read-only:
 it never starts, stops or restarts anything.
 
+  * For BOOT_GRACE_S after the machine boots, stages are not judged: heartbeats written
+    before the reboot look stale until launchd has restarted everything.
+  * A heartbeat that reports ``consecutive_cycle_errors`` >= its watch's
+    ``max_cycle_errors`` is DEGRADED (alive but failing, e.g. network down).
+  * An alert that could not be sent (e.g. no network yet) is retried on the next run.
+
 Usage:
   python deploy_stage_a/process_watchdog.py            # check once, alert on change
   python deploy_stage_a/process_watchdog.py --status   # print status, no alerts
@@ -31,6 +37,7 @@ from state_io import atomic_write_json  # noqa: E402
 
 DEFAULT_STATE_FILE = DEPLOY_DIR / "logs" / "watchdog_state.json"
 REMIND_HOURS = 6
+BOOT_GRACE_S = 10 * 60
 
 # Stage A (mac_daemon) is not listed: it is intentionally stopped until it gets its own
 # testnet account. Add it here when it is restarted.
@@ -52,6 +59,7 @@ WATCHES: List[Dict[str, Any]] = [
         "pattern": "stage2_dev.stage2_autonomous_e2e",
         "heartbeat": REPO / "stage2_dev" / "logs" / "stage2_3b_heartbeat.json",
         "max_age_s": 15 * 60,
+        "max_cycle_errors": 10,  # ~10 min of failed 60s cycles
     },
     {
         "name": "Main bot DRY_RUN soak",
@@ -68,6 +76,15 @@ def process_alive(pattern: str) -> bool:
     return any(pid.strip() and pid.strip() != own for pid in res.stdout.splitlines())
 
 
+def system_boot_time() -> Optional[float]:
+    """Unix time of the last boot (macOS ``sysctl kern.boottime``), or None if unknown."""
+    try:
+        out = subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True).stdout
+        return float(out.split("sec =")[1].split(",")[0])
+    except Exception:
+        return None
+
+
 def check_watch(w: Dict[str, Any], now: float,
                 alive_fn: Callable[[str], bool] = process_alive) -> Dict[str, Any]:
     alive = alive_fn(w["pattern"])
@@ -80,6 +97,15 @@ def check_watch(w: Dict[str, Any], now: float,
         problems.append("no heartbeat file")
     elif age > w["max_age_s"]:
         problems.append(f"heartbeat stale ({age / 60:.0f} min old)")
+    elif w.get("max_cycle_errors"):
+        try:
+            hb_data = json.loads(hb.read_text())
+        except Exception:
+            hb_data = {}
+        errs = int(hb_data.get("consecutive_cycle_errors") or 0)
+        if errs >= w["max_cycle_errors"]:
+            problems.append(f"DEGRADED: {errs} consecutive cycle errors "
+                            f"({str(hb_data.get('last_cycle_error', ''))[:120]})")
     return {"ok": not problems, "problems": problems, "heartbeat_age_s": age}
 
 
@@ -99,7 +125,7 @@ def send_telegram(msg: str) -> bool:
     token, chat = env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         print("(telegram not configured)")
-        return False
+        return None  # nothing to retry
     data = urllib.parse.urlencode({"chat_id": chat, "text": msg, "parse_mode": "HTML"}).encode()
     try:
         with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=10):
@@ -111,20 +137,27 @@ def send_telegram(msg: str) -> bool:
 
 def run(state_file: Path = DEFAULT_STATE_FILE, watches: Optional[List[Dict[str, Any]]] = None,
         alert_fn: Callable[[str], Any] = send_telegram, now: Optional[float] = None,
-        alive_fn: Callable[[str], bool] = process_alive, notify: bool = True) -> Dict[str, Any]:
+        alive_fn: Callable[[str], bool] = process_alive, notify: bool = True,
+        boot_time_fn: Callable[[], Optional[float]] = system_boot_time) -> Dict[str, Any]:
     watches = WATCHES if watches is None else watches
     now = time.time() if now is None else now
+    boot = boot_time_fn()
+    in_boot_grace = boot is not None and 0 <= now - boot < BOOT_GRACE_S
     try:
         state = json.loads(state_file.read_text()) if state_file.exists() else {}
     except Exception:
         state = {}
 
     for w in watches:
-        res = check_watch(w, now, alive_fn)
         prev = state.get(w["name"], {"ok": True})
+        if in_boot_grace:
+            print(f"{w['name']}: (boot grace, {int(now - boot)}s since boot - not judged)")
+            continue
+        res = check_watch(w, now, alive_fn)
         entry = {"ok": res["ok"], "problems": res["problems"], "checked_at": now,
                  "down_since": prev.get("down_since"), "last_alert": prev.get("last_alert")}
         msg = None
+        unsent = prev.get("unsent_alert")
         if not res["ok"]:
             if prev.get("ok", True):
                 entry["down_since"] = now
@@ -138,9 +171,14 @@ def run(state_file: Path = DEFAULT_STATE_FILE, watches: Optional[List[Dict[str, 
             msg = f"✅ <b>[WATCHDOG] {w['name']} RECOVERED</b> after {hours:.1f}h"
             entry["down_since"] = None
 
-        if msg and notify:
-            alert_fn(msg)
-            entry["last_alert"] = now
+        if notify:
+            if msg is None and unsent:
+                msg = unsent  # retry an alert that could not be delivered last time
+            if msg:
+                if alert_fn(msg) is False:
+                    entry["unsent_alert"] = msg
+                else:
+                    entry["last_alert"] = now
         state[w["name"]] = entry
         status = "OK" if res["ok"] else "DOWN: " + "; ".join(res["problems"])
         print(f"{w['name']}: {status}")

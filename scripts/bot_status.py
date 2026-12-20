@@ -100,6 +100,8 @@ def stage2():
           f"| wallet={hb.get('wallet_balance')} | ledger diff=${hb.get('ledger_diff_usd')}")
     if hb.get("blocked_reason"):
         print(f"  BLOCKED: {hb['blocked_reason']}")
+    if hb.get("consecutive_cycle_errors"):
+        print(f"  DEGRADED: {hb['consecutive_cycle_errors']} cycle error(s) in a row; last: {hb.get('last_cycle_error')}")
     state = read_json(logs / "stage2_3b_state.json") or {}
     trades = state.get("active_trades", {})
     for key, t in trades.items():

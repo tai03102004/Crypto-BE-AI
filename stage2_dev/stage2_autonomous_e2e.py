@@ -56,6 +56,60 @@ logging.basicConfig(
 logger = logging.getLogger("Stage2AutonomousE2E")
 
 LEDGER_START_MS = int(datetime(2026, 11, 29, 0, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+INCOME_PAGE_LIMIT = 1000
+INCOME_MAX_PAGES = 100
+
+
+def fetch_income_since(executor: BinanceExecutor, start_ms: int,
+                       page_limit: int = INCOME_PAGE_LIMIT, max_pages: int = INCOME_MAX_PAGES) -> List[Dict[str, Any]]:
+    """
+    All /fapi/v1/income rows from ``start_ms``, paginated. One request with limit=1000 silently
+    truncates once the account has more rows, and the ledger diff then drifts. Pages advance
+    by the last row's time (inclusive) and rows are de-duplicated by (tranId, incomeType,
+    symbol), so rows sharing a timestamp across a page boundary are neither lost nor doubled.
+    """
+    seen, rows, cursor = set(), [], start_ms
+    for _ in range(max_pages):
+        res = executor.session.get(
+            f"{executor.base_url}/fapi/v1/income",
+            params=executor._sign_params({"startTime": cursor, "limit": page_limit}),
+            timeout=10,
+        )
+        page = res.json()
+        if not isinstance(page, list):
+            raise ConnectionError(f"income query failed: {page}")
+        new = 0
+        for row in page:
+            key = (row.get("tranId"), row.get("incomeType"), row.get("symbol"), row.get("time"))
+            if key not in seen:
+                seen.add(key)
+                rows.append(row)
+                new += 1
+        if len(page) < page_limit:
+            return rows
+        if new == 0:
+            # A whole page of one timestamp we already have: step past it.
+            cursor = int(page[-1]["time"]) + 1
+        else:
+            cursor = int(page[-1]["time"])
+    raise RuntimeError(f"income pagination exceeded {max_pages} pages; ledger would be incomplete")
+
+
+def write_cycle_error_heartbeat(heartbeat_file: Path, cycle: int, consecutive_errors: int, exc: Exception) -> None:
+    """
+    Keep the heartbeat moving when a cycle fails (e.g. the network is down), marked DEGRADED,
+    so a stale heartbeat means "hung or dead" and a DEGRADED one means "alive, cannot work".
+    """
+    hb = read_json_safe(heartbeat_file, {}) or {}
+    hb.update({
+        "pid": os.getpid(),
+        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "cycle": cycle,
+        "cycle_status": "DEGRADED",
+        "consecutive_cycle_errors": consecutive_errors,
+        "last_cycle_error": f"{type(exc).__name__}: {exc}"[:300],
+    })
+    atomic_write_json(heartbeat_file, hb)
 
 
 class Stage2AutonomousE2E(Stage2SupervisedE2E):
@@ -195,11 +249,7 @@ class Stage2AutonomousE2E(Stage2SupervisedE2E):
                     timeout=10,
                 ).json()
                 wallet_bal = float(acct["totalWalletBalance"])
-                rows = self.executor.session.get(
-                    f"{self.executor.base_url}/fapi/v1/income",
-                    params=self.executor._sign_params({"startTime": LEDGER_START_MS, "limit": 1000}),
-                    timeout=10,
-                ).json()
+                rows = fetch_income_since(self.executor, LEDGER_START_MS)
                 by_type: Dict[str, float] = defaultdict(float)
                 funding_rows = []
                 for row in rows:
@@ -227,6 +277,8 @@ class Stage2AutonomousE2E(Stage2SupervisedE2E):
             "actions_count": len(actions_taken),
             "wallet_balance": wallet_bal,
             "ledger_diff_usd": ledger_diff,
+            "cycle_status": "OK",
+            "consecutive_cycle_errors": 0,
         }
         atomic_write_json(self.heartbeat_file, hb)
         with open(self.metrics_file, "a", encoding="utf-8") as f:
@@ -251,6 +303,7 @@ def main():
     logger.info("Starting Stage 2.3B Autonomous E2E on %s (PID=%s, interval=%ss)", ex.base_url, os.getpid(), args.interval)
 
     cycle = 0
+    consecutive_errors = 0
     while True:
         cycle += 1
         try:
@@ -265,8 +318,14 @@ def main():
                 hb["last_processed_candle"],
                 hb["ledger_diff_usd"],
             )
+            consecutive_errors = 0
         except Exception as exc:
-            logger.error("Stage 2.3B cycle error: %s", exc, exc_info=True)
+            consecutive_errors += 1
+            logger.error("Stage 2.3B cycle error (%d in a row): %s", consecutive_errors, exc, exc_info=True)
+            try:
+                write_cycle_error_heartbeat(runner.heartbeat_file, cycle, consecutive_errors, exc)
+            except Exception as hb_exc:
+                logger.error("Could not write DEGRADED heartbeat: %s", hb_exc)
         if args.cycles and cycle >= args.cycles:
             break
         time.sleep(args.interval)

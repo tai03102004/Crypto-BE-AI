@@ -7,7 +7,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 # Runtime log dir is gitignored; some modules open a log file there on import.
-mkdir -p deploy_stage_a/logs
+mkdir -p deploy_stage_a/logs stage2_dev/logs
 PY="${PYTHON:-$ROOT/.venv/bin/python}"
 [ -x "$PY" ] || PY="$(command -v python3)"
 export BINANCE_MODE=DRY_RUN BINANCE_API_KEY= BINANCE_API_SECRET= FUTURES_TESTNET_API_KEY= FUTURES_TESTNET_API_SECRET=
@@ -19,6 +19,9 @@ PKG_TESTS=(test_backfill_and_isolation test_dynamic_risk_scenarios_and_accountin
 # Script-style tests: run from deploy_stage_a/.
 SCRIPT_TESTS=(test_algo_orders test_execution_hardening test_execution_safety test_feature_parity
               test_kill_switch test_process_watchdog test_safety_fixes test_testnet_roundtrip)
+# Stage 2 (stage2_dev) unittest modules, run from the repo root.
+STAGE2_TESTS=(test_stage2_3a_supervised_e2e test_stage2_3b_autonomous_e2e test_stage2_failure_modes
+              test_stage2_hardening_port)
 fail=0; summary=()
 run() {  # name, cmd...
     local name="$1"; shift
@@ -28,6 +31,7 @@ run() {  # name, cmd...
 }
 for t in "${PKG_TESTS[@]}"; do run "$t" "$PY" -m "deploy_stage_a.$t"; done
 for t in "${SCRIPT_TESTS[@]}"; do run "$t" bash -c "cd deploy_stage_a && '$PY' $t.py"; done
+for t in "${STAGE2_TESTS[@]}"; do run "stage2_dev.$t" "$PY" -m unittest "stage2_dev.$t"; done
 echo "================ test summary ($("$PY" --version 2>&1)) ================"
 printf '%s\n' "${summary[@]}"
 [ $fail -eq 0 ] && echo "ALL PASSED" || echo "SOME FAILED"

@@ -247,9 +247,11 @@ class ReconciliationEngine:
                 issue_text = f"Orphan Position Detected: {ex_sym} has {ex_side} {ex_amount} on Exchange but not in local state."
                 issues.append(issue_text)
 
+                # Only a live stop on the closing side protects this position.
                 sym_stops = [
                     s for s in active_stops.get(ex_sym, [])
                     if s.get("side") == ("SELL" if ex_side == "LONG" else "BUY")
+                    and s.get("status", "NEW") in ("NEW", "UNTRIGGERED")
                 ]
                 sl_p = float(sym_stops[0].get("stopPrice")) if sym_stops else float(ex_pos.get("entry_price", 1.0)) * (0.97 if ex_side == "LONG" else 1.03)
                 sl_id = sym_stops[0].get("orderId") if sym_stops else None

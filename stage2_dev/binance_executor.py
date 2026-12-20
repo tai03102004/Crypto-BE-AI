@@ -146,18 +146,32 @@ class BinanceExecutor:
         except Exception as e:
             logger.warning("Could not fetch exchange filters: %s", e)
 
+    def _symbol_filter(self, symbol: str) -> Dict[str, float]:
+        """
+        Exchange filters for ``symbol``. If they were not loaded (e.g. the process started
+        before the network was up), reload them now. Outside DRY_RUN a missing filter is an
+        error: generic defaults (step 0.0001, tick 0.01) would produce orders the exchange
+        rejects, e.g. a BTC stop with the wrong tick after the entry already filled.
+        """
+        filt = self.symbol_filters.get(symbol)
+        if filt is None and self.mode != "DRY_RUN":
+            self._load_exchange_filters()
+            filt = self.symbol_filters.get(symbol)
+            if filt is None:
+                raise RuntimeError(f"Exchange filters unavailable for {symbol}; refusing to size or price orders.")
+        return filt or {"step_size": 0.0001, "min_qty": 0.0001, "min_notional": 5.0, "tick_size": 0.01}
+
     def format_quantity(self, symbol: str, quantity: float) -> float:
-        filt = self.symbol_filters.get(symbol, {"step_size": 0.0001, "min_qty": 0.0001})
-        step = filt["step_size"]
+        step = self._symbol_filter(symbol)["step_size"]
         precision = int(round(-math.log10(step))) if step < 1 else 0
-        raw_qty = math.floor(quantity / step) * step
+        # +1e-9 so float division (0.58 / 0.01 = 57.999...) does not drop a whole step
+        raw_qty = math.floor(quantity / step + 1e-9) * step
         return round(raw_qty, precision)
 
     def format_price(self, symbol: str, price: float) -> float:
-        filt = self.symbol_filters.get(symbol, {"tick_size": 0.01})
-        tick = filt["tick_size"]
+        tick = self._symbol_filter(symbol)["tick_size"]
         precision = int(round(-math.log10(tick))) if tick < 1 else 0
-        raw_price = math.floor(price / tick) * tick
+        raw_price = math.floor(price / tick + 1e-9) * tick
         return round(raw_price, precision)
 
     def get_position_mode(self) -> str:
@@ -228,7 +242,7 @@ class BinanceExecutor:
             raw_qty = effective_cap / current_price
 
         qty = self.format_quantity(symbol, raw_qty)
-        filt = self.symbol_filters.get(symbol, {"min_qty": 0.0001, "min_notional": 5.0})
+        filt = self._symbol_filter(symbol)
         if qty < filt["min_qty"] or (qty * current_price) < filt["min_notional"]:
             # Fail-closed instead of silently exceeding effective_cap (M-2)
             return 0.0, price_risk_distance, 0.0
@@ -550,8 +564,16 @@ class BinanceExecutor:
         except Exception as e:
             return {"status": "ERROR", "error": str(e)}
 
-    def verify_order_status(self, symbol: str, order_id: str) -> bool:
-        """Verifies if order exists and is currently active ('NEW' or 'UNTRIGGERED') on Exchange."""
+    def verify_order_status(self, symbol: str, order_id: str, placed_ok: bool = False,
+                            attempts: int = 3, delay_s: float = 0.5) -> bool:
+        """
+        Verifies if order exists and is currently active ('NEW' or 'UNTRIGGERED') on Exchange.
+
+        A failed *read* is not proof that the order is gone: the lookup is retried, and if the
+        exchange stays unreadable the result falls back to ``placed_ok`` (the caller holds a
+        successful placement response). Otherwise one timeout right after placing a stop made
+        the caller emergency-close a protected position. Reconciliation re-verifies stops.
+        """
         if not order_id:
             return False
 
@@ -559,21 +581,29 @@ class BinanceExecutor:
             ord_info = self.mock_open_orders.get(str(order_id))
             return bool(ord_info and ord_info.get("status") in ["NEW", "UNTRIGGERED"])
 
-        try:
-            params = self._sign_params({"symbol": symbol, "orderId": order_id})
-            url = f"{self.base_url}{self.api_prefix}/order"
-            res = self.session.get(url, params=params, timeout=10)
-            if res.status_code == 200:
-                data = res.json()
-                return data.get("status") in ["NEW", "UNTRIGGERED"]
-            if self.market_type == "FUTURES":
-                for ao in self.get_open_orders(symbol):
-                    if str(ao.get("orderId")) == str(order_id) or str(ao.get("algoId")) == str(order_id):
-                        return ao.get("status") in ["NEW", "UNTRIGGERED"]
-        except Exception as e:
-            logger.warning("Order verification exception: %s", e)
+        last_err: Optional[Exception] = None
+        for attempt in range(max(1, attempts)):
+            try:
+                params = self._sign_params({"symbol": symbol, "orderId": order_id})
+                url = f"{self.base_url}{self.api_prefix}/order"
+                res = self.session.get(url, params=params, timeout=10)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data.get("status") in ["NEW", "UNTRIGGERED"]
+                if self.market_type == "FUTURES":
+                    for ao in self.get_open_orders(symbol):  # raises if unreadable
+                        if str(ao.get("orderId")) == str(order_id) or str(ao.get("algoId")) == str(order_id):
+                            return ao.get("status") in ["NEW", "UNTRIGGERED"]
+                return False  # exchange answered and the order is not open
+            except Exception as e:
+                last_err = e
+                if attempt + 1 < attempts:
+                    time.sleep(delay_s * (2 ** attempt))
 
-        return False
+        logger.warning("Order verification unavailable for %s %s after %d attempts: %s. "
+                       "Falling back to placement result (%s).", symbol, order_id, attempts, last_err,
+                       "live" if placed_ok else "not live")
+        return placed_ok
 
     def close_position_market(
         self,
@@ -770,7 +800,7 @@ class BinanceExecutor:
         new_sl_id = new_stop_res.get("orderId")
         verified = False
         if new_stop_res.get("status") in ["NEW", "UNTRIGGERED", "FILLED"] and new_sl_id:
-            verified = self.verify_order_status(symbol, str(new_sl_id))
+            verified = self.verify_order_status(symbol, str(new_sl_id), placed_ok=True)
 
         if not verified:
             return {
@@ -858,7 +888,7 @@ class BinanceExecutor:
         sl_verified = False
         sl_order_id = stop_res.get("orderId")
         if stop_res.get("status") in ["NEW", "UNTRIGGERED", "FILLED"]:
-            sl_verified = self.verify_order_status(symbol, str(sl_order_id))
+            sl_verified = self.verify_order_status(symbol, str(sl_order_id), placed_ok=True)
 
         if not sl_verified:
             panic_close = self.safe_close_position(
