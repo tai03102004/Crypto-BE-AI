@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.cryptobeai.stage1observer</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/stage1_launchd_wrapper.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <!-- Prevent rapid restart loops on configuration errors -->
+    <key>ThrottleInterval</key>
+    <integer>60</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/stage1_launchd_stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/stage1_launchd_stderr.log</string>
+</dict>
+</plist>

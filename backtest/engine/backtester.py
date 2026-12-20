@@ -62,6 +62,15 @@ class Backtester:
                         take_profit=pending_signal.take_profit,
                         reason=pending_signal.reason
                     )
+                elif pending_signal.action == "SELL" and self.portfolio.position is None:
+                    self.execution.execute_market_entry(
+                        symbol="ASSET",
+                        side="SHORT",
+                        bar=current_bar,
+                        stop_loss=pending_signal.stop_loss,
+                        take_profit=pending_signal.take_profit,
+                        reason=pending_signal.reason
+                    )
                 elif pending_signal.action == "CLOSE" and self.portfolio.position is not None:
                     self.execution.execute_market_exit(
                         bar=current_bar,
@@ -74,14 +83,15 @@ class Backtester:
                 self.execution.check_in_bar_exits(current_bar)
 
             # 3. Strategy evaluates history strictly up to bar t close
-            history_window = df.iloc[: i + 1]
+            # Slice sufficient lookback window (e.g. 200 bars) to eliminate O(N^2) memory reallocation
+            history_window = df.iloc[max(0, i - 200): i + 1]
             signal = self.strategy.on_bar(current_bar, history_window)
 
             # Update trailing stop on existing position if provided
             if self.portfolio.position is not None and signal.trailing_stop > 0:
                 self.portfolio.update_trailing_stop(signal.trailing_stop)
 
-            if signal.action in ["BUY", "CLOSE"]:
+            if signal.action in ["BUY", "SELL", "CLOSE"]:
                 pending_signal = signal
 
             # 4. Mark to market portfolio at bar close

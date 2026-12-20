@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Read-only watchdog: alerts on Telegram when Stage 1 / Stage 2 die or stop writing heartbeats.
+  Install:   cp deploy_stage_a/launchd/com.cryptobeai.watchdog.plist ~/Library/LaunchAgents/
+             launchctl load ~/Library/LaunchAgents/com.cryptobeai.watchdog.plist
+  Uninstall: launchctl unload ~/Library/LaunchAgents/com.cryptobeai.watchdog.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.cryptobeai.watchdog</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/macbookpro14m1pro/Crypto-BE-AI/.venv/bin/python3</string>
+        <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/process_watchdog.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI</string>
+
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/watchdog_stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/macbookpro14m1pro/Crypto-BE-AI/deploy_stage_a/logs/watchdog_stderr.log</string>
+</dict>
+</plist>

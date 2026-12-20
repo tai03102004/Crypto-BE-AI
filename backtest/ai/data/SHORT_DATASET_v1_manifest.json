@@ -1,0 +1,129 @@
+{
+  "dataset_name": "SHORT_DATASET_v1",
+  "version": "1.0.0",
+  "created_at": "2026-11-21 03:14:14 UTC",
+  "source_period": {
+    "start_date": "2022-01-01",
+    "end_date": "2026-10-02"
+  },
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT"
+  ],
+  "timeframe": "4h",
+  "total_rows": 301,
+  "target": {
+    "primary": "target_realized_r",
+    "definition": "Net Realized PnL in USD after 0.05% fee and 0.03% slippage divided by Initial Risk Unit R (2 * ATR14 * position_size)",
+    "cost_and_funding_policy": {
+      "taker_fee_rate": 0.0005,
+      "slippage_rate": 0.0003,
+      "funding_assumption": "ZERO_NOT_HISTORICAL",
+      "notes": "Historical funding rates are assumed neutral (0.00%) in this research baseline; sensitive to multi-day holding periods"
+    },
+    "auxiliary_metrics": [
+      "target_mfe_r",
+      "target_mae_r",
+      "target_holding_bars",
+      "target_holding_hours",
+      "target_hit_1r",
+      "target_hit_2r",
+      "target_hit_3r",
+      "target_exit_reason"
+    ]
+  },
+  "features": {
+    "feature_count": 23,
+    "snapshot_14": [
+      "channel_width_pct",
+      "channel_width_change",
+      "breakout_magnitude_pct",
+      "breakout_close_position",
+      "dist_to_ema200_pct",
+      "ema50_slope_5",
+      "natr",
+      "atr_expansion",
+      "vol_ratio",
+      "breakout_volume_zscore",
+      "asset_ret_24h",
+      "asset_ret_7d",
+      "btc_ret_24h",
+      "btc_natr"
+    ],
+    "sequence_9": [
+      "compression_duration_bars",
+      "natr_percentile_55",
+      "range_contraction_ratio",
+      "channel_tightness_to_atr",
+      "resistance_touch_count",
+      "pre_breakout_runup_5b",
+      "volume_trend_slope_10b",
+      "volume_percentile_55",
+      "macro_btc_natr_percentile_55"
+    ]
+  },
+  "hashes": {
+    "dataset_csv_sha256": "d1d66814950798344d16984df502fed4206d3a78a0e549627c823c38c4bc126d",
+    "dataset_parquet_sha256": "93336cb0d8aa904398eef5ef91a43cfd9dbf96c73183fe63b9e501aa0581f48f",
+    "builder_code_sha256": "04cce2c8bb08c8ddb2df2268b68c00999d2eee4c9987e16635c57a13cd1fd24b",
+    "source_data_hashes": {
+      "BTCUSDT": "27ae96499984aa1a8de973a5a320f77e1d72ca43d765a591447ba9048f04ec66",
+      "ETHUSDT": "d406943e7a88a90f94466b86b4d9a70471e9c8ff32e38eb1f8dc4ec8af0b16f3",
+      "SOLUSDT": "db79ec062d955bc2fd93e4b2bda47fe6543297fe4128f15ca7b22a0296dc80a1",
+      "BNBUSDT": "b6b67e169c5a97b746fcf2ac3b9ea3f3c33433317a0cab67f5d5811030320022"
+    }
+  },
+  "partitions_summary": {
+    "dev_2022_2023": {
+      "period": "2022-01-01 to 2023-12-31",
+      "trade_count": 125,
+      "win_rate_pct": 31.2,
+      "mean_realized_r": 0.0982,
+      "median_realized_r": -1.0191,
+      "total_net_pnl_usd": 89.59,
+      "mean_mfe_r": 2.304,
+      "hit_1r_pct": 53.6
+    },
+    "val_2024": {
+      "period": "2024-01-01 to 2024-12-31",
+      "trade_count": 56,
+      "win_rate_pct": 23.21,
+      "mean_realized_r": -0.3666,
+      "median_realized_r": -0.7411,
+      "total_net_pnl_usd": -179.73,
+      "mean_mfe_r": 1.6766,
+      "hit_1r_pct": 57.14
+    },
+    "holdout_past_2025_2026": {
+      "period": "2025-01-01 to 2026-10-02",
+      "status": "INSPECTED_IN_PRIOR_AUDIT_NOT_BLIND",
+      "trade_count": 120,
+      "win_rate_pct": 27.5,
+      "mean_realized_r": -0.1006,
+      "median_realized_r": -1.0329,
+      "total_net_pnl_usd": -40.17,
+      "mean_mfe_r": 1.984,
+      "hit_1r_pct": 48.33
+    },
+    "full_sample_2022_2026": {
+      "trade_count": 301,
+      "win_rate_pct": 28.24,
+      "mean_realized_r": -0.0675,
+      "median_realized_r": -1.0259,
+      "total_net_pnl_usd": -130.32,
+      "mean_mfe_r": 2.0597,
+      "hit_1r_pct": 52.16
+    }
+  },
+  "cross_asset_correlation": {
+    "total_clusters": 228,
+    "cluster_breakdown": {
+      "single_asset_breakdowns (N=1)": 169,
+      "dual_asset_breakdowns (N=2)": 96,
+      "triple_asset_breakdowns (N=3)": 24,
+      "quad_asset_breakdowns (N=4)": 12
+    }
+  }
+}

@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, fix/execution-safety-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-test-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test dependencies (pinned to the versions the bots run with)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas==3.0.6 numpy==2.5.3 scikit-learn==1.9.1 scipy==1.18.1 joblib==1.6.0 requests==2.34.2
+      - name: Verify frozen artifacts against the Stage 1 and Stage 1b manifests
+        run: |
+          python - <<'PY'
+          import hashlib, json, sys
+          bad = []
+          t0 = json.load(open("deploy_stage_a/T0_INITIALIZATION_MANIFEST.json"))["component_sha256_digests"]
+          for f, h in t0.items():
+              if hashlib.sha256(open(f, "rb").read()).hexdigest() != h:
+                  bad.append(f"stage1: {f}")
+          sys.path.insert(0, ".")
+          from deploy_stage_a.stage1b_long_ai_observer import verify_frozen_components
+          bad += [f"stage1b: {p}" for p in verify_frozen_components()]
+          print("\n".join(bad) or "all frozen components match")
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Run full offline test suite (DRY_RUN, no keys, no network orders)
+        run: PYTHON=python bash scripts/run_all_tests.sh

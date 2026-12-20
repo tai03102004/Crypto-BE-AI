@@ -1,416 +1,84 @@
-# 🚀 Crypto AI Analysis Platform
+# Crypto-BE-AI
 
-A comprehensive AI-powered crypto analytics platform that combines machine learning with real-time technical analysis to deliver automated market insights and in-depth research. The system intelligently analyzes market conditions, executes trades automatically when confidence exceeds 80%, and issues timely alerts to users. Leveraging advanced LSTM models and transaction-level data, it also provides accurate short-term price predictions for informed decision-making.
+Bot giao dịch tự động trên Binance USDT-M Futures.
 
----
+**Chiến lược:**
+- Vào lệnh khi giá phá vỡ kênh Donchian 55/20.
+- Một model Ridge đã freeze lọc lệnh LONG (cơ chế VETO).
+- Lệnh SHORT dùng baseline, không qua lọc AI.
 
-## ✨ Features
+> **Trạng thái:** đang kiểm chứng. Chưa giao dịch tiền thật.
+> Quy trình release và điều kiện LIVE: [BOT_RELEASE_POLICY.md](BOT_RELEASE_POLICY.md).
 
-### 📊 Market Analysis
+## Cấu trúc
 
-- Real-time cryptocurrency price monitoring via **CoinGecko API**
-- Advanced technical indicators: RSI, MACD, Bollinger Bands, EMA, SMA, Stochastic
-- AI-powered market sentiment analysis using **Llama 3.3 70B** and Gemini 2.5 Flash, Serper with CrewAI
-- Multi-timeframe analysis and trend detection
+| Thư mục | Nội dung |
+|---|---|
+| `deploy_stage_a/` | Bot chính, Stage 1 shadow observer, watchdog, kill switch, reconciliation, test |
+| `stage2_dev/` | Stage 2: chạy trên testnet, chỉ SHORT, khung 4h |
+| `backtest/` | Nghiên cứu, backtest, dataset, model AI đã freeze |
+| `scripts/` | Tiện ích vận hành (`bot_status.py`, launchd, Telegram) |
 
-### 🤖 AI & Machine Learning
+Tài liệu nghiên cứu đã khóa:
+- [RESEARCH_FREEZE_v1.md](RESEARCH_FREEZE_v1.md)
+- [AI_FILTER_RESEARCH_FREEZE_v1.md](AI_FILTER_RESEARCH_FREEZE_v1.md)
 
-- LSTM neural networks for **Bitcoin** and **Ethereum** price prediction
-- Next-day and 7-day price forecasting
-- AI-powered trade setup generation with entry/exit points
-- Intelligent market commentary and recommendations
+## Chế độ chạy
 
-### 🔔 Alert System
+Chế độ được đặt bằng biến `BINANCE_MODE` trong `.env` (mẫu ở `.env.example`).
 
-- Smart alert system with configurable thresholds
-- Trading signal alerts (entry points, stop-loss, take-profit)
-- RSI overbought/oversold notifications
-- Price change and volume spike alerts
-- Send Alert opportune in Telegram.
+| `BINANCE_MODE` | Ý nghĩa |
+|---|---|
+| `DRY_RUN` | Giả lập hoàn toàn, không gửi lệnh |
+| `TESTNET` | Lệnh thật trên testnet, tiền ảo |
+| `LIVE` | Tiền thật. Chỉ dùng khi đã qua Live Readiness Review |
 
-### 💬 AI Chat Interface
-
-- Interactive chat with AI for market queries
-- Conversation history and context management
-- Multi-language support (Vietnamese/English)
-- Image upload support for chart analysis
-
-### 📈 Technical Analysis
-
-- Python-based technical indicator calculations
-- Custom technical analysis algorithms
-- Historical data analysis and pattern recognition
-- Risk-reward ratio calculations
-
-### 🌐 Real-time Features
-
-- WebSocket support for live updates
-- Real-time price streaming
-- Live alert notifications
-- Auto-refresh market data
-
-🤖 AI Agent Automation
-
-- Automated Trading Powered by AI: Seamlessly executes trades by analyzing technical indicators, real-time market data, and breaking news.
-- Multi-Source Intelligence: Combines sentiment analysis from news, on-chain data, and market signals to optimize entry and exit strategies.
-- Smart Decision-Making: Acts autonomously when confidence is high, or sends alerts for manual review in volatile conditions.
-
----
-
-## 🛠 Technology Stack
-
-**Backend**
-
-- Node.js + Express.js – REST API server
-- MongoDB + Mongoose – Database and ODM
-- WebSocket – Real-time communication
-- Axios – HTTP client for external APIs
-
-**AI & ML**
-
-- Python + TensorFlow/Keras – LSTM neural networks
-- Llama 3.3 70B – AI language model
-- CrewAI – AI agent framework
-- Scikit-learn – Machine learning utilities
-
-**External APIs**
-
-- CoinGecko API – Cryptocurrency market data
-- Binance Testnet
-- Intelligence.io – AI model hosting
-
-**Data Processing**
-
-- Pandas + NumPy – Data manipulation
-- Matplotlib + Seaborn – Visualization
-- Technical Analysis Library – Custom indicators
-
----
-
-## 📦 Installation
-
-### Prerequisites
-
-- Node.js (v16+)
-- Python (v3.8+)
-- MongoDB
-- Git
-
-### 1️⃣ Clone Repository
+## Cài đặt
 
 ```bash
-git clone <repository-url>
-cd crypto-ai-analysis
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env   # rồi điền key; không commit .env
 ```
 
-### 2️⃣ Install Node.js Dependencies
+## Vận hành (macOS, launchd)
+
+Cài các launchd agent:
 
 ```bash
-npm install
+scripts/launchd/install_agents.sh
 ```
 
-### 3️⃣ Install Python Dependencies
+Các agent sẽ:
+- tự bật lại bot khi bot chết;
+- tự chạy sau khi máy khởi động lại và bạn đăng nhập.
+
+Xem nhanh tình trạng của mọi bot:
 
 ```bash
-pip install -r requirements.txt
-# or
-pip install pandas numpy tensorflow scikit-learn matplotlib seaborn crewai
+.venv/bin/python scripts/bot_status.py
 ```
 
-### 4️⃣ Environment Configuration
+Để chạy trên VPS, xem `deploy_stage_a/Dockerfile` và `deploy_stage_a/docker-compose.yml`.
 
-Create `.env` file in the root directory:
+## Test
 
-```env
-# Database
-MONGO_URL=mongodb://localhost:27017/crypto_ai_db
+Dùng `unittest`. Đặt `BINANCE_MODE=DRY_RUN` và để trống các biến key/secret.
 
-# API Keys
-COINGECKO_API_KEY=your_coingecko_api_key
-TAAPI_API_KEY=your_taapi_api_key
-IOINTELLIGENCE_API_KEY=your_ai_api_key
-
-# AI Configuration
-GEMINI_API_KEY=your_gemini_api_key
-SERPER_API_KEY=your_serper_api_key
-
-# Server Configuration
-PORT=3000
-NODE_ENV=development
-
-# Binace Testnet: https://testnet.binance.vision/
-1. BINANCE_API_KEY=api_key
-2. BINANCE_SECRET_KEY=secret_key
-3. ENABLE_TELEGRAM=false
-4. NODE_ENV=testnet
-5. BINANCE_TESTNET=true
-# Trading Settings
-1. TRADING_MODE=live
-2. ENABLE_LIVE_DATA=true
-3. ENABLE_SCHEDULER=true
-4. RISK_PER_TRADE=0.02   # 2% risk per trade
-5. MIN_CONFIDENCE=0.75   # Minimum signal confidence
-
-#Setup Telegram
-1. Click on search and press BotFather
-2. Press /start and then /newbot
-3. Click your favorite chatbot name. It will be seen HTTP API with you.
-4. Press your telegram chatbot that you just created.
-5. TELEGRAM_BOT_TOKEN=your HTTP API
-6. TELEGRAM_CHAT_ID = your_chat_telegram_id
-WS_PORT=8081
-```
-
-### 5️⃣ Setup Database
+Các file test dạng script, chạy từ thư mục của chúng:
 
 ```bash
-mongod
+cd deploy_stage_a && ../.venv/bin/python test_execution_hardening.py
 ```
 
-> Collections are auto-created on first run.
-
-### 6️⃣ Prepare Training Data
+Các file test dạng package, chạy từ thư mục gốc:
 
 ```bash
-node scripts/mergeBTC.js
-node scripts/mergeETH.js
+.venv/bin/python -m deploy_stage_a.test_portfolio_risk_governor
 ```
 
-### 7️⃣ Train LSTM Models (Optional)
+Round-trip DRY_RUN:
 
 ```bash
-python python/lstm_train.py
-python python/lstm_train_eth.py
+.venv/bin/python -I deploy_stage_a/testnet_roundtrip.py --dry-run --report-dir /tmp/rt
 ```
-
----
-
-## 🚀 Running the Application
-
-**Development Mode**
-
-```bash
-npm run dev
-```
-
-**Production Mode**
-
-```bash
-npm start
-```
-
-Server: [http://localhost:3000](http://localhost:3000)
-
----
-
-## 📚 API Endpoints
-
-**Market Data**
-
-- `GET /api/crypto/prices`
-- `GET /api/crypto/history/:coinId`
-
-**Analysis**
-
-- `GET /api/analysis`
-- `POST /api/manual-analysis`
-
-**AI Chat**
-
-- `POST /api/chat-ai/conversations`
-- `GET /api/chat-ai/conversations/:userId`
-- `GET /api/chat-ai/conversations/:conversationId/messages`
-- `POST /api/chat-ai/conversations/:conversationId/messages`
-
-**Alerts**
-
-- `GET /api/alerts`
-
-**Technical Indicators**
-
-- `POST /api/python/indicators`
-
-**System Status**
-
-- `GET /api/status`
-
-````
-
----
-
-## 🔧 Configuration
-
-**AI Model Settings**
-
-```javascript
-model: "meta-llama/Llama-3.3-70B-Instruct",
-temperature: 0.3,
-max_tokens: 500
-````
-
-**LSTM Hyperparameters**
-
-```python
-HYPERPARAMS = {
-    'sequence_length': 30,
-    'batch_size': 32,
-    'epochs': 100,
-    'lstm_units_1': 64,
-    'lstm_units_2': 32,
-    'dropout_rate': 0.2
-}
-```
-
-**Alert Thresholds**
-
-```javascript
-thresholds: {
-    priceChange: 5,
-    rsiOverbought: 70,
-    rsiOversold: 30,
-    volumeSpike: 50
-}
-```
-
-## 🤖 AI Features
-
-- **CryptoAgent**: Your tool for automated sentiment analysis and crypto news research
-- **TradingAgent**: Automated trading execution with smart position management
-- **AnalysisAgent**: Real-time market analysis and signal generation
-- **NewsAgent**: Crypto news aggregation and sentiment analysis
-- **RiskAgent**: Advanced risk assessment and portfolio protection
-- **AlertAgent**: Contextual smart alerts and notifications
-- Trading signal generation with confidence scoring
-- Risk assessment & recommendations
-- Next-day & 7-day forecasts
-- ML-based anomaly detection
-- Auto stop-loss and take-profit execution
-- Real-time P&L tracking and portfolio monitoring
-- Multi-exchange support (Binance, testnet)
-- Telegram integration for remote control
-- Paper trading and live trading modes
-
----
-
-## 📊 Technical Indicators
-
-- RSI
-- MACD
-- Bollinger Bands
-- EMA
-- SMA
-- Stochastic Oscillator
-- Volume Analysis
-- Custom Composite Indicators
-
----
-
-## 🔄 Data Flow
-
-1. **📊 Data Collection** – CoinGecko API, Binance API, real-time market data
-2. **📰 News Aggregation** – Serper.dev API for crypto news and sentiment data
-3. **🔍 Technical Analysis** – JavaScript-based indicators and chart patterns
-4. **🤖 AI Analysis** – OpenAI GPT-4 and Google Gemini models for market insights
-5. **🎯 Signal Generation** – ML-powered buy/sell signals with confidence scoring
-6. **💹 Trading Execution** – Automated order placement via Binance API
-7. **⚠️ Risk Management** – Dynamic stop-loss and take-profit calculations
-8. **📈 Portfolio Tracking** – Real-time P&L monitoring and position management
-9. **🚨 Alert Generation** – Smart alerts via Telegram integration
-10. **🔄 Real-time Updates** – WebSocket connections for live market data
-11. **📱 Remote Control** – Telegram bot for system monitoring and manual overrides
-12. **📊 Performance Analytics** – Trading statistics and success rate tracking
-
----
-
-## 🚨 Monitoring & Alerts
-
-**Alert Types**
-
-- Price change alerts
-- Technical indicator signals
-- Trading opportunity notifications
-- Risk management warnings
-- System health monitoring
-- Important news about crypto market
-
-**WebSocket Events**
-
-```javascript
-{
-  type: 'ANALYSIS_UPDATE',
-  data: { /* analysis results */ }
-}
-```
-
----
-
-## 🧪 Testing
-
-**Indicators**
-
-```bash
-python python/technical_indicators.py '[100,101,102,103,104]' 'rsi'
-```
-
-**Predictions**
-
-```bash
-python python/predict_lstm.py
-python python/predict_lstm_eth.py
-```
-
-**API**
-
-```bash
-curl http://localhost:3000/api/status
-curl http://localhost:3000/api/crypto/prices
-```
-
----
-
-## 📈 Performance
-
-- Response Time: <200ms
-- Prediction Accuracy: ~85%
-- Real-time Latency: <1s
-- Scalability: 1000+ users
-
----
-
-## 🤝 Contributing
-
-1. Fork repository
-2. Create feature branch
-3. Commit changes
-4. Push
-5. Open Pull Request
-
----
-
-## 📝 License
-
-MIT License – see `LICENSE`
-
----
-
-## 🆘 Support
-
-- Create an issue
-- Check documentation
-- Review examples
-
----
-
-## 🔮 Future Roadmap
-
-- Additional ML models (Transformer, Prophet)
-- More crypto pairs
-- Advanced portfolio management
-- Mobile integration
-- Real-time trading execution
-- Social sentiment analysis
-- provide more stable profit figures as it is still in the testing and transition phase
-
----
-
-⚠️ **Disclaimer:** This software is for educational and research purposes only. Cryptocurrency trading involves substantial risk. Always do your own research and consult financial advisors.
